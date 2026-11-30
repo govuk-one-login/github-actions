@@ -1,0 +1,53 @@
+name: Upload to S3 test
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-upload-templates-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  run-tests:
+    name: Test action
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull repository
+        uses: actions/checkout@v7
+
+      - name: Set up stub AWS CLI
+        run: echo "./.github/stubs/aws" >> "$GITHUB_PATH"
+
+      - name: Upload template
+        env:
+          WORKDIR: ${{ github.workspace }}
+        uses: ./upload-templates-to-s3
+        with:
+          pull-repository: false
+          template: source-template.yaml
+          template-version: v6.1.6
+          destination-bucket-name: some-bucket
+          s3-object-key: some-template.yaml
+          s3-prefix: some-prefix
+          s3-metadata: |
+            repository=${{ github.repository }}
+            commitsha=${{ github.sha }}
+            version=v6.1.6
+
+      - name: Verify assets have been uploaded with metadata
+        shell: bash
+        env:
+          WORKDIR: ${{ github.workspace }}
+        run: |
+          [[ $S3_COPIED_FROM != source-template.yaml ]] &&
+            echo "::error::Expected the source file ${S3_COPIED_FROM} to be called source-template.yaml" && exit 1
+
+          # regex tests for all forms of the object name either with and without the semantic version string -v1.2.3
+          [[ ! $S3_COPIED_TO =~ ^s3:\/\/some-bucket\/some-prefix\/some-template(-v?[0-9]+)?(\.[0-9]+)?(\.[0-9]+)?.yaml$ ]] &&
+            echo "::error::Expected the file ${S3_COPIED_TO} uploaded to match location s3://some-bucket/some-prefix/some-template(optional version info).yaml" && exit 1
+
+          [[ ! $S3_COPIED_TO_METADATA =~ ^repository=govuk-one-login/[a-z-]+,commitsha=[A-Za-z0-9]{40},version=v[0-9].[0-9].[0-9]$ ]] &&
+            echo "::error::Expected the file copied metadata to match repository=<repo>,commitsha=<sha>,version=<semver>" && exit 1
+          exit 0

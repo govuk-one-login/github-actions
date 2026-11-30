@@ -1,0 +1,121 @@
+name: "Upload Versioned Template to S3"
+description: "Uploads a template file to S3"
+inputs:
+  aws-region:
+    description: "AWS region to use"
+    required: false
+    default: "eu-west-2"
+  aws-role-arn:
+    description: "ARN of the AWS role to assume for authentication. If not provided, authentication is not performed"
+    required: false
+  destination-bucket-name:
+    description: "The S3 bucket where the template will be uploaded"
+    required: true
+  pull-repository:
+    description: "Whether to pull the repository before building"
+    default: "false"
+    required: false
+  s3-metadata:
+    description: "Newline delimited list of key=value to be added as the S3 object metadata"
+    required: false
+  s3-object-key:
+    description: "The S3 key for the object being uploaded"
+    required: false
+    default: "template.yaml"
+  s3-prefix:
+    description: "Prefix for the S3 object"
+    required: false
+  template:
+    description: "The template file to be uploaded to S3"
+    required: true
+  template-version:
+    description: "The version of the template being uploaded. If not provided, S3 object is uploaded without semantic version formatting"
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Checkout Repository
+      if: inputs.pull-repository == 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+
+    - name: Assume AWS Role
+      if: inputs.aws-role-arn != ''
+      uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      with:
+        role-to-assume: ${{ inputs.aws-role-arn }}
+        aws-region: ${{ inputs.aws-region }}
+
+    - name: Prepare upload parameters
+      id: params
+      shell: bash
+      env:
+        S3_METADATA_INPUT: ${{ inputs.s3-metadata }}
+      run: |
+        if [[ $S3_METADATA_INPUT == '' ]]; then
+          METADATA_CSV=
+        else
+          # Convert supplied s3-metadata lines to CSV.  Remove blank lines, Convert newlines to commas.
+          METADATA_CSV=$(echo "$S3_METADATA_INPUT" | grep -v '^$' | tr '\n' ',')
+          METADATA_CSV=${METADATA_CSV%,}  # Remove trailing comma, if present
+        fi
+        echo "metadata=$METADATA_CSV" >> "$GITHUB_OUTPUT"
+
+    - name: Check if versioned template already published to S3
+      if: inputs.template-version != ''
+      id: check-template-exists-S3
+      shell: bash
+      env:
+        REPO_TEMPLATE_VERSION: ${{ inputs.template-version }}
+        S3_OBJECT_PREFIX: ${{ inputs.s3-prefix }}
+        S3_BUCKET_NAME: ${{ inputs.destination-bucket-name }}
+      run: |
+        echo ${{ github.action_path }}
+        if ! ${{ github.action_path }}/scripts/check-s3-object-overwrite-permitted.sh "${S3_BUCKET_NAME}" "${S3_OBJECT_PREFIX}" "template-${REPO_TEMPLATE_VERSION}.yaml"; then
+          echo "❌ Error: Template ${S3_OBJECT_PREFIX}/template-${REPO_TEMPLATE_VERSION}.yaml already exists in S3 ${S3_BUCKET_NAME}" 1>&2
+          exit 1
+        fi
+
+    - name: Publish unversioned template to S3
+      shell: bash
+      env:
+        REPO_TEMPLATE: ${{ inputs.template }}
+        S3_BUCKET_NAME: ${{ inputs.destination-bucket-name }}
+        S3_OBJECT_KEY: ${{ inputs.s3-object-key }}
+        S3_OBJECT_METADATA_PARAM: ${{ steps.params.outputs.metadata }}
+        S3_OBJECT_PREFIX: ${{ inputs.s3-prefix }}
+      run: |
+        [[ -n "$S3_OBJECT_PREFIX" ]] && S3_OBJECT_PREFIX="${S3_OBJECT_PREFIX%/}/"
+        if [[ ${S3_OBJECT_METADATA_PARAM} == '' ]]; then
+          aws s3 cp $REPO_TEMPLATE \
+            "s3://${S3_BUCKET_NAME}/${S3_OBJECT_PREFIX}${S3_OBJECT_KEY}" || status=$?
+        else
+          aws s3 cp $REPO_TEMPLATE \
+            "s3://${S3_BUCKET_NAME}/${S3_OBJECT_PREFIX}${S3_OBJECT_KEY}" \
+            --metadata "$S3_OBJECT_METADATA_PARAM" --content-type "application/yaml" || status=$?
+        fi
+        if [[ ${status} ]]; then
+          echo "❌ Error publishing versioned templates $REPO_TEMPLATE to S3://${S3_BUCKET_NAME}/${S3_OBJECT_PREFIX}/${S3_OBJECT_KEY}" 1>&2
+          exit 1
+        fi
+
+    - name: Publish versioned template to S3
+      if: inputs.template-version != ''
+      shell: bash
+      env:
+        REPO_TEMPLATE: ${{ inputs.template }}
+        REPO_TEMPLATE_VERSION: ${{ inputs.template-version }}
+        S3_BUCKET_NAME: ${{ inputs.destination-bucket-name }}
+        S3_OBJECT_KEY: ${{ inputs.s3-object-key }}
+        S3_OBJECT_METADATA_PARAM: ${{ steps.params.outputs.metadata }}
+        S3_OBJECT_PREFIX: ${{ inputs.s3-prefix }}
+      run: |
+        echo -e "\nPublishing stack '$REPO_TEMPLATE'..." 1>&2
+        if ! ${{ github.action_path }}/scripts/upload-template-versions.sh "${REPO_TEMPLATE}" \
+                "${S3_BUCKET_NAME}" "${S3_OBJECT_PREFIX}" "${S3_OBJECT_KEY}" \
+                "${REPO_TEMPLATE_VERSION}" "${S3_OBJECT_METADATA_PARAM}"; then
+          echo "❌ Error publishing versioned templates $REPO_TEMPLATE/template-${REPO_TEMPLATE_VERSION}.yaml to S3 ${S3_BUCKET_NAME}/${S3_OBJECT_PREFIX}/" 1>&2
+          exit 1
+        else
+          echo "✅ upload to S3 complete" >&2
+        fi
