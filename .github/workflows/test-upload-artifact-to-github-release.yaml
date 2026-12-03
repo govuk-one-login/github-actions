@@ -1,0 +1,50 @@
+name: Upload artifact to github release test
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-upload-artifact-to-github-release-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: dummy-token-for-stub
+
+jobs:
+  run-tests:
+    name: Run release upload unit test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - name: Set up stub GitHub CLI/API
+        run: echo "./.github/stubs/gh" >> "$GITHUB_PATH"
+
+      - name: Get release from stub
+        run: |
+          RELEASE_TAG=$(gh api --paginate "/repos/${GITHUB_REPOSITORY}/releases" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" 2> /dev/null \
+            | jq -r -s 'add | sort_by(.created_at) | .[0].tag_name // empty')
+
+          if [ -z "$RELEASE_TAG" ]; then
+            echo "❌ Could not parse release from stubbed releases.json"
+            exit 1
+          fi
+          echo "RELEASE_TAG=$RELEASE_TAG" >> "$GITHUB_ENV"
+          echo "STACK_NAME=${RELEASE_TAG%%/*}" >> "$GITHUB_ENV"
+
+      - name: Prepare template artifact
+        run: |
+          mkdir -p "$STACK_NAME"
+          echo "temp" > "$STACK_NAME/template.yaml"
+
+      - name: Upload artifact
+        uses: ./releases/upload-artifact-to-github-release
+        with:
+          artifact-paths: template.yaml
+          release-tag: ${{ env.RELEASE_TAG }}
