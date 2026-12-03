@@ -74,6 +74,11 @@ if [[ ${1:-} == s3 ]] && [[ ${2:-} == cp ]]; then
   echo "[S3] Copying $3 to $4"
   echo "S3_COPIED_FROM=$3" >> "$GITHUB_ENV"
   echo "S3_COPIED_TO=$4" >> "$GITHUB_ENV"
+
+  if [[ ${5:-} == --metadata && ${6} ]]; then
+    echo "[S3] metadata $6"
+    echo "S3_COPIED_TO_METADATA=$6" >> "$GITHUB_ENV"
+  fi
   exit 0
 fi
 
