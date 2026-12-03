@@ -23,7 +23,7 @@ jobs:
       - name: Upload template
         env:
           WORKDIR: ${{ github.workspace }}
-        uses: ./upload-templates-to-s3
+        uses: ./releases/upload-templates-to-s3
         with:
           pull-repository: false
           template: source-template.yaml
