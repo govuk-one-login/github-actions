@@ -1,0 +1,293 @@
+name: Test check-release-notes action
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  test-check-release-notes:
+    name: "Check Release Notes: ${{ matrix.test_scenario }}"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - test_scenario: "Release notes not required and release notes not provided"
+            expected_outcome: "success"
+            files_to_change: |
+              budget-alerts/README.md
+            pr_body: |
+              ## Description
+              Testing Scenario 1
+              Release notes not required and release notes provided
+              Check release notes should Succeed
+              ## Release Notes PATCH
+              ### _End Release Notes_
+          - test_scenario: "Release notes not required and release notes provided"
+            expected_outcome: "failure"
+            files_to_change: |
+              budget-alerts/README.md
+            pr_body: |
+              ## Description
+              Testing Scenario 2
+              Release notes not required and release notes provided
+              Check release notes should Fail
+              ## Release Notes PATCH
+              Testing Scenario 2
+              Release notes not required and release notes provided
+              ### _End Release Notes_
+          - test_scenario: "Release notes required and release notes not provided"
+            expected_outcome: "failure"
+            files_to_change: |
+              budget-alerts/template.yaml
+            pr_body: |
+              ## Description
+              Testing Scenario 3
+              Release notes required and release notes not provided
+              Check release notes should Fail
+              ## Release Notes PATCH
+              ### _End Release Notes_
+          - test_scenario: "Release notes required and release notes provided"
+            expected_outcome: "success"
+            files_to_change: |
+              budget-alerts/template.yaml
+            pr_body: |
+              ## Description
+              Testing Scenario 4
+              Release notes required and release notes provided
+              Check release notes should Succeed
+              ## Release Notes PATCH
+              Testing Scenario 4
+              Release notes required and release notes provided
+              ### _End Release Notes_
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+        with:
+          fetch-depth: 0
+
+      - name: Enable git stub
+        run: echo "$GITHUB_WORKSPACE/.github/stubs/git" >> "$GITHUB_PATH"
+
+      - name: Run check-release-notes action
+        id: run_check
+        continue-on-error: true
+        uses: ./releases/check-release-notes
+        env:
+          MOCK_CHANGED_FILES: ${{ matrix.files_to_change }}
+        with:
+          pr-number: "0"
+          pr-body: ${{ matrix.pr_body }}
+          exclude-patterns: |
+            .github/**
+            *test*/**
+            **/README.md
+            !(*/*)
+          config-file: ./release-config.yaml
+
+      - name: Assert expected outcome (${{ matrix.expected_outcome }})
+        run: |
+          ACTUAL_OUTCOME="${{ steps.run_check.outcome }}"
+          EXPECTED_OUTCOME="${{ matrix.expected_outcome }}"
+          if [ "$ACTUAL_OUTCOME" != "$EXPECTED_OUTCOME" ]; then
+            echo "❌ Test Scenario '${{ matrix.test_scenario }}' expected outcome '$EXPECTED_OUTCOME', but got '$ACTUAL_OUTCOME'"
+            exit 1
+          fi
+          echo "✅ Test Scenario '${{ matrix.test_scenario }}' passed ($ACTUAL_OUTCOME)"
+
+  test-load-release-config:
+    name: "Load Release Config: ${{ matrix.test_scenario }}"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - test_scenario: "Valid inline config"
+            expected_outcome: "success"
+            config: |
+              - budget-alerts:
+              - build-notifications:
+          - test_scenario: "Valid config file"
+            expected_outcome: "success"
+            config_file: "/tmp/test-release-config.yaml"
+          - test_scenario: "Both config and config file"
+            expected_outcome: "failure"
+            config: |
+              - budget-alerts:
+            config_file: "/tmp/test-release-config.yaml"
+          - test_scenario: "Malformed config file"
+            expected_outcome: "failure"
+            config_file: "/tmp/test-malfomed-release-config.yaml"
+          - test_scenario: "Non-existent config file"
+            expected_outcome: "failure"
+            config_file: "/tmp/does-not-exist.yaml"
+          - test_scenario: "Neither config nor config file provided"
+            expected_outcome: "success"
+            expected_empty_output: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - name: Create temporary config file if needed
+        if: contains(matrix.config_file, 'test-release-config')
+        run: |
+          cat << 'EOF' > /tmp/test-release-config.yaml
+          config:
+            - budget-alerts:
+            - build-notifications:
+          EOF
+
+      - name: Create temporary malformed config file if needed
+        if: contains(matrix.config_file, 'test-malfomed-release-config')
+        run: |
+          cat << 'EOF' > /tmp/test-release-config.yaml
+          config:
+            - budget-alerts:
+            build-notifications:
+          EOF
+
+      - name: Run load-release-config.sh
+        id: run_load_config
+        continue-on-error: true
+        env:
+          CONFIG: ${{ matrix.config }}
+          CONFIG_FILE: ${{ matrix.config_file }}
+        run: |
+          OUTPUT=$(./releases/check-release-notes/scripts/load-release-config.sh)
+          echo "--- Captured Output ---"
+          echo "$OUTPUT"
+          echo "-----------------------"
+
+      - name: Assert expected outcome (${{ matrix.expected_outcome }})
+        run: |
+          ACTUAL_OUTCOME="${{ steps.run_load_config.outcome }}"
+          EXPECTED_OUTCOME="${{ matrix.expected_outcome }}"
+          if [ "$ACTUAL_OUTCOME" != "$EXPECTED_OUTCOME" ]; then
+            echo "❌ Test Scenario '${{ matrix.test_scenario }}' expected '$EXPECTED_OUTCOME', got '$ACTUAL_OUTCOME'"
+            exit 1
+          fi
+          echo "✅ Test Scenario '${{ matrix.test_scenario }}' passed ($ACTUAL_OUTCOME)"
+
+
+  test-parse-release-notes:
+    name: "Parse Release Notes: ${{ matrix.test_scenario }}"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - test_scenario: "Parsing valid release notes"
+            expected_outcome: "success"
+            pr_body: |
+              ## Description
+              Testing Scenario 1
+              Parsing valid release notes
+              Parsing should Succeed
+              ## Release Notes PATCH
+              Testing Scenario 1
+              Parsing valid release notes
+              ### _End Release Notes_
+          - test_scenario: "Parsing invalid release notes"
+            expected_outcome: "failure"
+            pr_body: |
+              ## Description
+              Testing Scenario 2
+              Parsing invalid release notes
+              Parsing should Fail
+              ## Release Notes PATCH
+              Testing Scenario 1
+              Parsing valid release notes
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - name: Run parse-pr-for-release-notes script
+        id: run_parser
+        continue-on-error: true
+        env:
+          PR_BODY: ${{ matrix.pr_body }}
+        run: |
+          OUTPUT=$(./releases/check-release-notes/scripts/parse-pr-for-release-notes.sh \
+            "$PR_BODY" \
+            "## Release Notes" \
+            "### _End Release Notes_")
+          echo "--- Captured Output ---"
+          echo "$OUTPUT"
+          echo "-----------------------"
+
+      - name: Assert expected outcome (${{ matrix.expected_outcome }})
+        run: |
+          ACTUAL_OUTCOME="${{ steps.run_parser.outcome }}"
+          EXPECTED_OUTCOME="${{ matrix.expected_outcome }}"
+          if [ "$ACTUAL_OUTCOME" != "$EXPECTED_OUTCOME" ]; then
+            echo "❌ Test Scenario '${{ matrix.test_scenario }}' expected '$EXPECTED_OUTCOME', got '$ACTUAL_OUTCOME'"
+            exit 1
+          fi
+          echo "✅ Test Scenario '${{ matrix.test_scenario }}' passed ($ACTUAL_OUTCOME)"
+
+
+  test-set-release-update-type:
+    name: "Set Release Update Type: ${{ matrix.test_scenario }}"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - test_scenario: "Valid release type"
+            expected_outcome: "success"
+            release_notes: |
+              ## Release Notes PATCH
+              Testing Scenario 1
+              Parsing valid release notes
+              ### _End Release Notes_
+          - test_scenario: "Invalid release type"
+            expected_outcome: "failure"
+            release_notes: |
+              ## Release Notes patch
+              Testing Scenario 2
+              Parsing valid release notes
+              ### _End Release Notes_
+          - test_scenario: "Release type not set"
+            expected_outcome: "failure"
+            release_notes: |
+              ## Release Notes (MAJOR|MINOR|PATCH)
+              Testing Scenario 2
+              Parsing valid release notes
+              ### _End Release Notes_
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - name: Run set-release-update-type script
+        id: run_update_type
+        continue-on-error: true
+        env:
+          RELEASE_NOTES: ${{ matrix.release_notes }}
+        run: |
+          OUTPUT=$(./releases/check-release-notes/scripts/set-release-update-type.sh \
+            "$RELEASE_NOTES")
+          echo "--- Captured Output ---"
+          echo "$OUTPUT"
+          echo "-----------------------"
+
+      - name: Assert expected outcome (${{ matrix.expected_outcome }})
+        run: |
+          ACTUAL_OUTCOME="${{ steps.run_update_type.outcome }}"
+          EXPECTED_OUTCOME="${{ matrix.expected_outcome }}"
+          if [ "$ACTUAL_OUTCOME" != "$EXPECTED_OUTCOME" ]; then
+            echo "❌ Test Scenario '${{ matrix.test_scenario }}' expected '$EXPECTED_OUTCOME', got '$ACTUAL_OUTCOME'"
+            exit 1
+          fi
+          echo "✅ Test Scenario '${{ matrix.test_scenario }}' passed ($ACTUAL_OUTCOME)"

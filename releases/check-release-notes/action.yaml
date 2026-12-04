@@ -1,0 +1,32 @@
+name: "Check release notes"
+description: "Checks if release notes are needed for a PR and validates the release notes if required"
+
+inputs:
+  exclude-patterns:
+    description: "List of file/directory glob patterns to exclude from creating releases"
+    required: false
+  config:
+    description: "YAML like string containing configuration allowing multiple configuration fields per product.  Note: Only 'config' or 'config-file' inputs should be set"
+    required: false
+  config-file:
+    description: "Path to a config file containing a YAML like config string, as per the config input.  Note: Only 'config' or 'config-file' inputs should be set"
+    required: false
+  pr-body:
+    description: "Optional. Override PR body (used for unit tests)"
+    required: false
+  pr-number:
+    description: "Optional. Override PR number (used for unit tests)"
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Check release notes are included in PR message
+      run: ${{ github.action_path }}/scripts/check-release-notes.sh
+      shell: bash
+      env:
+        EXCLUDE_PATTERNS: ${{ inputs.exclude-patterns }}
+        CONFIG: ${{ inputs.config }}
+        CONFIG_FILE: ${{ inputs.config-file }}
+        PR_BODY: ${{ inputs.pr-body || github.event.pull_request.body }}
+        PR_NUMBER: ${{ inputs.pr-number || github.event.pull_request.number }}
