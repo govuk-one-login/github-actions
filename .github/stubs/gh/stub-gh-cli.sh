@@ -1,3 +1,5 @@
+#!/usr/bin/env bash
+
 set -euo pipefail
 option_regex="[[:space:]]([^-{2}]+)($| )"
 base_dir="$(dirname "${BASH_SOURCE[0]}")"
@@ -12,10 +14,17 @@ if [[ ${1:-} == api ]]; then
     source="$base_dir/data/artifacts.json"
     query=".artifacts | {artifacts: map(select(.name == \"$artifact\"))}"
     echo "[GH API] Artifact name filter: \`$artifact\`" >> "$GITHUB_STEP_SUMMARY"
+  # List releases for a repo (expand all arguments together as a single string to handle eg --paginate flag being present)
+  elif [[ ${*:-} =~ \/repos\/.*\/releases ]]; then
+    source="$base_dir/data/releases.json"
+    query="."
+    echo "[GH API] Listing releases" >> "$GITHUB_STEP_SUMMARY"
+  else
+    echo "Unknown API endpoint: $*"
+    exit 1
   fi
 elif [[ ${1:-} == run ]]; then
   source="$base_dir/data/workflows-runs.json"
-
   # Get a workflow run
   if [[ ${2:-} == view ]]; then
     run=$3
@@ -25,7 +34,6 @@ elif [[ ${1:-} == run ]]; then
     query=".[] | select(.databaseId == $run)"
     echo "[GH CLI] Workflow run ID: \`$run\`" >> "$GITHUB_STEP_SUMMARY"
   fi
-
   # List workflow runs matching a query
   if [[ ${2:-} == list ]]; then
     options=${*:3}
@@ -35,6 +43,19 @@ elif [[ ${1:-} == run ]]; then
     query=".[]${event:+"|select(.event == \"$event\")"}"
 
     echo "[GH CLI] Workflow runs query: \`$options\`" >> "$GITHUB_STEP_SUMMARY"
+  fi
+# gh release subcommands
+elif [[ ${1:-} == release ]]; then
+  source="$base_dir/data/releases.json"
+
+  # gh release upload <tag> <file...>
+  if [[ ${2:-} == upload ]]; then
+    tag=$3
+    echo "[GH CLI] Simulated release upload to: \`$tag\` with args: ${*:4}" >> "$GITHUB_STEP_SUMMARY"
+    exit 0
+  else
+    echo "Unknown release command: $*"
+    exit 1
   fi
 else
   echo "Unknown command: $*"

@@ -1,0 +1,40 @@
+name: "Upload artifact to github release"
+description: "Uploads artifact to a Github release"
+
+inputs:
+  artifact-paths:
+    description: "List of file/directory glob patterns of artifacts that are uploaded to a release"
+    required: true
+  gh-app-token:
+    description: "GitHub App Token to use for uploading artifacts. If not provided, the action will fall back to the built-in GITHUB_TOKEN - in this case when uploading artifacts downstream workflows will not trigger."
+    required: false
+    default: ${{ github.token }}
+  pull-repository:
+    description: "Optional. Whether to pull the repository before building. Defaults to false"
+    required: false
+    default: false
+  release-tag:
+    description: "The release tag to upload to e.g. sam-deploy-pipeline/v3.5.6"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Pull repository
+      if: ${{ inputs.pull-repository == 'true' }}
+      uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+      with:
+        fetch-depth: 0
+
+    - name: Upload artifact to github release
+      shell: bash
+      env:
+        ARTIFACT_PATHS: ${{ inputs.artifact-paths }}
+        GH_APP_TOKEN: ${{ inputs.gh-app-token }}
+        RELEASE_TAG: ${{ inputs.release-tag }}
+      run: |
+        echo ${{ github.action_path }}
+        if ! ${{ github.action_path }}/scripts/upload-artifact-to-github-release.sh; then
+          echo "❌ Upload Artifact To Github Release Failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
