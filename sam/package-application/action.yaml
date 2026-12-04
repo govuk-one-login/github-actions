@@ -1,0 +1,75 @@
+name: Package application"
+description: "Runs sam package to package application"
+
+inputs:
+  aws-region:
+    description: "Optional. AWS region to use. Defaults to eu-west-2"
+    default: eu-west-2
+  aws-role-arn:
+    description: "Optional. ARN of the AWS role to assume for authentication. If none provided, authentication is not performed"
+  destination-bucket-name:
+    description: "Required. The S3 bucket where dependencies will be uploaded"
+    required: true
+  output-template-file:
+    description: "Optional. Output path for the packaged template. Defaults to overwriting the template input"
+  pull-repository:
+    description: "Optional. Whether to pull the repository before building. Defaults to false"
+    default: false
+  s3-metadata:
+    description: "Optional. Newline delimited list of key=value to be added as the S3 object metadata"
+  s3-prefix:
+    description: "Optional. Prefix for the S3 object"
+  sam-version:
+    description: "Optional. The SAM CLI version to set up. The system version is used if not specified"
+  signing-profile-name:
+    description: " Optional. Name of the profile for signing Lambda functions and layers"
+  template-file:
+    description: "Required. The template file to be uploaded to S3"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Pull repository
+      if: ${{ inputs.pull-repository == 'true' }}
+      uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+      with:
+        fetch-depth: 0
+
+    - name: Set up AWS credentials
+      if: ${{ inputs.aws-role-arn != '' }}
+      uses: aws-actions/configure-aws-credentials@416c15366b69fd69e1df1513e25ba57af8e11d5f # v6
+      with:
+        role-to-assume: ${{ inputs.aws-role-arn }}
+        aws-region: ${{ inputs.aws-aws-region }}
+
+    - name: Set up SAM CLI
+      if: ${{ inputs.sam-version != '' }}
+      uses: aws-actions/setup-sam@341eee193f458fa5aae5d52c94b0c5cf3a1c5a52 # v2
+      with:
+        version: ${{ inputs.sam-version }}
+
+    - name: Build SAM signing profiles
+      id: signing-profiles
+      if: ${{ inputs.signing-profile-name != '' }}
+      env:
+        TEMPLATE_PATH: .aws-sam/build/template.yaml
+        SIGNING_PROFILE: ${{ inputs.signing-profile-name }}
+      shell: bash
+      run: |
+        RESOURCES="$(yq '.Resources | to_entries | .[] | select(.value.Type == "AWS::Serverless::Function" or .value.Type == "AWS::Serverless::LayerVersion") | .key' "$TEMPLATE_PATH" | xargs)"
+        read -ra LIST <<< "$RESOURCES"
+        PROFILES=("${LIST[@]/%/=${SIGNING_PROFILE}}")
+        echo "profiles=${PROFILES[*]}" >> "$GITHUB_OUTPUT"
+
+    - name: Run sam package
+      shell: bash
+      run: |
+        sam package \
+          --s3-prefix=${{ inputs.s3-prefix }}\
+          --s3-bucket=${{ inputs.destination-bucket-name }}\
+          --template-file=${{ inputs.template-file}}\
+          --output-template-file=${{ inputs.output-template-file || inputs.template-file }}\
+          --signing-profiles=${{ steps.signing-profiles.outputs.profiles }}\
+          --metadata=${{ inputs.s3-metadata }}\
+          --region=${{ inputs.aws-region }}
