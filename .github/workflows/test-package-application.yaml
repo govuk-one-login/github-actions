@@ -1,0 +1,56 @@
+name: Package application test
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-package-application-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  run-tests:
+    name: Run package application test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+
+      - name: Set up stub SAM CLI
+        run: echo "./.github/stubs/sam" >> "$GITHUB_PATH"
+
+      - name: Create test template
+        run: |
+          cat > template.yaml << 'EOF'
+          AWSTemplateFormatVersion: '2010-09-09'
+          Transform: AWS::Serverless-2016-10-31
+          Description: Test template for package-application action
+          Resources:
+            TestFunction:
+              Type: AWS::Serverless::Function
+              Properties:
+                Handler: index.handler
+                Runtime: nodejs20.x
+                InlineCode: |
+                  exports.handler = async () => ({ statusCode: 200 })
+          EOF
+
+      - name: Run package application action
+        uses: ./sam/package-application
+        with:
+          destination-bucket-name: test-bucket
+          template-file: template.yaml
+          output-template-file: cf-template.yaml
+          s3-prefix: test-prefix
+          aws-region: eu-west-2
+
+      - name: Verify sam package was called correctly
+        run: |
+          [ "$SAM_PACKAGE_S3_BUCKET" = "test-bucket" ] || { echo "❌ s3-bucket mismatch"; exit 1; }
+          [ "$SAM_PACKAGE_S3_PREFIX" = "test-prefix" ] || { echo "❌ s3-prefix mismatch"; exit 1; }
+          [ "$SAM_PACKAGE_TEMPLATE" = "template.yaml" ] || { echo "❌ template-file mismatch"; exit 1; }
+          [ "$SAM_PACKAGE_OUTPUT_TEMPLATE" = "cf-template.yaml" ] || { echo "❌ output-template-file mismatch"; exit 1; }
+          [ "$SAM_PACKAGE_REGION" = "eu-west-2" ] || { echo "❌ region mismatch"; exit 1; }
+          echo "✅ sam package called correctly"
