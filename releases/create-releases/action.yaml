@@ -1,0 +1,126 @@
+name: Create New Releases
+description: Creates Releases
+
+inputs:
+  artifact-paths:
+    description: "List of file/directory glob patterns of artifacts that are uploaded to a release"
+    required: false
+  exclude-patterns:
+    description: "List of file/directory glob patterns to exclude from creating releases"
+    required: false
+  gh-app-token:
+    description: "GitHub App Token to use for creating releases. This is required because GitHub does not allow a workflow to trigger another workflow using the built-in GITHUB_TOKEN"
+    required: true
+  pre-release:
+    description: Mark the release as a pre-release
+    required: false
+    type: boolean
+    default: false
+  latest-release:
+    description: Mark the release as latest
+    required: false
+    type: boolean
+    default: true
+  publish-release:
+    description: "Publish a release when a release is created or create a release in draft mode. Default is 'true'"
+    required: false
+    type: boolean
+    default: true
+  config:
+    description: "YAML like string containing configuration allowing multiple configuration fields per product.  Note: Only 'config' or 'config-file' inputs should be set"
+    required: false
+  config-file:
+    description: "Path to a config file containing a YAML like config string, as per the config input.  Note: Only 'config' or 'config-file' inputs should be set"
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Find Merged PR Number
+      shell: bash
+      if: env.PR_NUMBER == ''
+      id: find-pr
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        if ! ${{ github.action_path }}/scripts/find-merged-pr.sh; then
+          echo "❌ Find Merged PR Failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+
+    - name: Get PR body using gh CLI
+      shell: bash
+      id: get-pr-body
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ env.PR_NUMBER || steps.find-pr.outputs.pr-number }}
+      run: |
+        echo "Getting PR body for PR #${PR_NUMBER}"
+        if ! ${{ github.action_path }}/scripts/get-pr-body.sh; then
+          echo "❌ Get PR Body Failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+
+    - name: Get the release notes from PR body
+      id: get-release-notes
+      shell: bash
+      env:
+        EXCLUDE_PATTERNS: ${{ inputs.exclude-patterns }}
+        GITHUB_TOKEN: ${{ github.token }}
+        CONFIG: ${{ inputs.config }}
+        CONFIG_FILE: ${{ inputs.config-file }}
+        PR_BODY: ${{ steps.get-pr-body.outputs.pr-body }}
+        PR_NUMBER: ${{ env.PR_NUMBER || steps.find-pr.outputs.pr-number }}
+      run: |
+        if ! ${{ github.action_path }}/../check-release-notes/scripts/check-release-notes.sh; then
+          echo "❌ Get Release Notes Failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+
+    - name: Check the release notes info has been added to the PR description
+      if: ${{ steps.get-release-notes.outputs.ALL_MODIFIED_STACKS }}
+      shell: bash
+      run: |
+        # this is here so we can check everything looks ok
+        echo "****************************************************"
+        echo "Release Note information found in Pull Request Body:"
+        echo "Modified Stacks = ${{ steps.get-release-notes.outputs.ALL_MODIFIED_STACKS }}"
+        echo "Update Type = ${{ steps.get-release-notes.outputs.UPDATE_TYPE }}"
+        echo "Release Notes:"
+        echo "${{ steps.get-release-notes.outputs.RELEASE_NOTES }}"
+        echo "****************************************************"
+
+    - name: Get a list of all releases
+      id: get-all-releases
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      if: ${{ steps.get-release-notes.outputs.ALL_MODIFIED_STACKS }}
+      shell: bash
+      run: |
+        if ! ${{ github.action_path }}/scripts/get-all-releases.sh; then
+          echo "❌ Get All Releases Failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
+
+    - name: Run Release Process
+      shell: bash
+      if: ${{ steps.get-release-notes.outputs.ALL_MODIFIED_STACKS }}
+      env:
+        ALL_MODIFIED_STACKS: "${{ steps.get-release-notes.outputs.ALL_MODIFIED_STACKS }}"
+        ALL_RELEASES: "${{ steps.get-all-releases.outputs.ALL_RELEASES }}"
+        ARTIFACT_PATHS: ${{ inputs.artifact-paths }}
+        GITHUB_TOKEN: ${{ github.token }}
+        GH_APP_TOKEN: ${{ inputs.gh-app-token }}
+        CONFIG: ${{ inputs.config }}
+        CONFIG_FILE: ${{ inputs.config-file }}
+        PR_NUMBER: ${{ env.PR_NUMBER || steps.find-pr.outputs.pr-number }}
+        PUBLISH_RELEASE: ${{ inputs.publish-release }}
+        PRE_RELEASE: ${{ inputs.pre-release }}
+        LATEST_RELEASE: ${{ inputs.latest-release }}
+        RELEASE_NOTES: "${{ steps.get-release-notes.outputs.RELEASE_NOTES }}"
+        UPDATE_TYPE: ${{ steps.get-release-notes.outputs.UPDATE_TYPE }}
+      run: |
+        if ! ${{ github.action_path }}/scripts/release-process.sh; then
+          echo "❌ Release Process Failed" | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 1
+        fi
