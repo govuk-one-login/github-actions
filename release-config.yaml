@@ -1,0 +1,51 @@
+# eslint-disable yml/no-empty-mapping-value
+
+# This file defines configurations that control this GitHub's workflow behaviour for this
+# repository at a product specific level.
+#
+# Consisting of a sequence of product keys, one for each product, there are a number of configuration
+# options available as follows:
+#
+# - my-product:
+#     name: Optional. Name of the product being released. If not provided, defaults to the top level key for
+#           this dict (my-product)
+#     path: Optional. Path to the directory where changes will trigger a release. If not provided, defaults to
+#           the top level key for this dictionary (my-product)
+#     exclude-patterns: Optional. Glob pattern to exclude from changes that will trigger a release. Additive
+#                        to the global exclude-pattern input.
+# - my-other-product # configuration also accepts a string instead of a dictionary
+#
+config:
+  - alerting-integration:
+  - api-gateway-logs:
+  - application-deploy-pipeline:
+  - auth-deploy-pipeline:
+  - budget-alerts:
+  - build-notifications:
+  - canary-circuit-breaker:
+  - certificate-expiry:
+  - certificate:
+  - cloudfront-distribution:
+  - cloudfront-monitoring-alarm:
+  - cloudwatch-alarm-stack:
+  - cognito-idp:
+  - container-image-repository:
+  - container-signer:
+  - control-tower-execution:
+  - deploy-template-test:
+  - ecr-image-scan-findings-logger:
+  - ecs-canary-deployment:
+  - example-waf-bootstrap:
+  - github-identity:
+  - grafana-metrics:
+  - infra-deploy-pipeline:
+  - pre-merge-role:
+  - s3-access-logs-bucket:
+  - sam-deploy-pipeline:
+  - signer:
+  - spoke-vpc:
+  - terraform-state:
+  - test-image-repository:
+  - tgw-cross-account-role:
+  - upload-bucket:
+  - vpc:
