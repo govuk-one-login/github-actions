@@ -67,7 +67,7 @@ GH_TOKEN="$GH_APP_TOKEN" \
   --draft=true \
   --generate-notes
 
-if ! RELEASE_TAG="$release" "$base_dir/upload-artifact-to-github-release.sh"; then
+if ! RELEASE_TAG="$release" "$base_dir/../../upload-artifact-to-github-release/scripts/upload-artifact-to-github-release.sh"; then
   echo "❌ Error uploading artifact to release" | tee -a "$GITHUB_STEP_SUMMARY"
   exit 1
 fi
