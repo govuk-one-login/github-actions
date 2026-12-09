@@ -16,6 +16,7 @@ PATHS=""
 if [ -n "$CONFIG" ]; then
   PATHS=$(echo "$CONFIG" | yq e '.[] | to_entries | .[] | .value.path // .key' - | sed 's|/*$||')
 fi
+echo "PATHS: $PATHS"
 
 EXCLUDE_PATTERNS="${EXCLUDE_PATTERNS:-}"
 EXTRA_EXCLUDE_PATTERNS=""
@@ -83,6 +84,8 @@ else
   echo "❌ Unsupported event type or branch for release notes check" | tee "$GITHUB_STEP_SUMMARY"
   exit 1
 fi
+
+echo "CHANGES: $changes"
 
 # Determine which directories are involved in this PR
 while IFS= read -r file; do
