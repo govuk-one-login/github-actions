@@ -71,7 +71,7 @@ fi
 
 if [[ $GITHUB_EVENT_NAME == "pull_request" ]]; then
   changes=$(git diff --name-only origin/main...HEAD)
-elif [[ $GITHUB_EVENT_NAME == "push" && $GITHUB_REF == "refs/heads/main" ]]; then
+elif [[ $GITHUB_EVENT_NAME == "push" && $GITHUB_REF == "refs/heads/PSREDEV-3892-release-process" ]]; then
   changes=$(git diff --name-only HEAD~1 HEAD)
 elif [[ $GITHUB_EVENT_NAME == "workflow_dispatch" ]]; then
   if [[ -z ${PR_NUMBER:-} ]]; then
