@@ -14,9 +14,8 @@ fi
 
 PATHS=""
 if [ -n "$CONFIG" ]; then
-  PATHS=$(echo "$CONFIG" | yq e '.[] | to_entries | .[] | .value.path // .key' - | sed 's|/*$||')
+  PATHS=$(echo "$CONFIG" | yq e 'to_entries | .[] | .value.path // .key' - | sed 's|/*$||')
 fi
-echo "PATHS: $PATHS"
 
 EXCLUDE_PATTERNS="${EXCLUDE_PATTERNS:-}"
 EXTRA_EXCLUDE_PATTERNS=""
@@ -72,7 +71,7 @@ fi
 
 if [[ $GITHUB_EVENT_NAME == "pull_request" ]]; then
   changes=$(git diff --name-only origin/main...HEAD)
-elif [[ $GITHUB_EVENT_NAME == "push" && $GITHUB_REF == "refs/heads/PSREDEV-3892-release-process" ]]; then
+elif [[ $GITHUB_EVENT_NAME == "push" && $GITHUB_REF == "refs/heads/main" ]]; then
   changes=$(git diff --name-only HEAD~1 HEAD)
 elif [[ $GITHUB_EVENT_NAME == "workflow_dispatch" ]]; then
   if [[ -z ${PR_NUMBER:-} ]]; then
@@ -84,8 +83,6 @@ else
   echo "❌ Unsupported event type or branch for release notes check" | tee "$GITHUB_STEP_SUMMARY"
   exit 1
 fi
-
-echo "CHANGES: $changes"
 
 # Determine which directories are involved in this PR
 while IFS= read -r file; do
@@ -151,8 +148,9 @@ while IFS= read -r changed_dir; do
   if [[ $should_include == "true" ]]; then
     require_release_notes=true
 
-    # Use the configured path key if matched, otherwise fall back to changed_dir
-    stack_entry="${product_path:-$changed_dir}"
+    # Resolve the stack name (name field, or key, or changed_dir) from the matched path
+    stack_entry=$(echo "$CONFIG" | yq e "to_entries | .[] | select((.value.path // .key) == \"${product_path:-$changed_dir}\") | .value.name // .key" - 2> /dev/null)
+    stack_entry="${stack_entry:-${product_path:-$changed_dir}}"
 
     if [[ -z $all_modified_stacks ]]; then
       all_modified_stacks="${stack_entry}"
