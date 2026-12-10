@@ -38,7 +38,7 @@ runs:
 
     - name: Set up AWS credentials
       if: ${{ inputs.aws-role-arn != '' }}
-      uses: aws-actions/configure-aws-credentials@416c15366b69fd69e1df1513e25ba57af8e11d5f # v6
+      uses: aws-actions/configure-aws-credentials@8d5ef864865e3413d35dfb24a39631c6d584c1b3 # v6
       with:
         role-to-assume: ${{ inputs.aws-role-arn }}
         aws-region: ${{ inputs.aws-aws-region }}
