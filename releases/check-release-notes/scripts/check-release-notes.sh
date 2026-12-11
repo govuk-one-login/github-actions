@@ -14,7 +14,7 @@ fi
 
 PATHS=""
 if [ -n "$CONFIG" ]; then
-  PATHS=$(echo "$CONFIG" | yq e '.[] | to_entries | .[] | .value.path // .key' - | sed 's|/*$||')
+  PATHS=$(echo "$CONFIG" | yq e 'to_entries | .[] | .value.path // .key' - | sed 's|/*$||')
 fi
 
 EXCLUDE_PATTERNS="${EXCLUDE_PATTERNS:-}"
@@ -148,8 +148,9 @@ while IFS= read -r changed_dir; do
   if [[ $should_include == "true" ]]; then
     require_release_notes=true
 
-    # Use the configured path key if matched, otherwise fall back to changed_dir
-    stack_entry="${product_path:-$changed_dir}"
+    # Resolve the stack name (name field, or key, or changed_dir) from the matched path
+    stack_entry=$(echo "$CONFIG" | yq e "to_entries | .[] | select((.value.path // .key) == \"${product_path:-$changed_dir}\") | .value.name // .key" - 2> /dev/null)
+    stack_entry="${stack_entry:-${product_path:-$changed_dir}}"
 
     if [[ -z $all_modified_stacks ]]; then
       all_modified_stacks="${stack_entry}"
