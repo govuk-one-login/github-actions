@@ -20,7 +20,7 @@ if [[ -n ${CONFIG} && -n ${CONFIG_FILE} ]]; then
 elif [[ -n ${CONFIG} ]]; then
   echo "ℹ️ Loaded product specific config from input parameter" >&2
 elif [[ -n ${CONFIG_FILE} ]]; then
-  CONFIG=$(yq e '.[] ' < "${CONFIG_FILE}")
+  CONFIG=$(yq e 'if has("config") then .config[] else .[] end' < "${CONFIG_FILE}")
   echo "ℹ️ Loaded product specific config from file: ${CONFIG_FILE}" >&2
 else
   echo "️ℹ️ No product specific config specified" >&2

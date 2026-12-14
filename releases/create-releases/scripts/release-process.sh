@@ -15,7 +15,7 @@ run_release_process() {
   fi
 
   for STACK_NAME in ${ALL_MODIFIED_STACKS}; do
-    PRODUCT_NAME=$(echo "$CONFIG" | yq "(.[] | select(has(\"$STACK_NAME\")).$STACK_NAME.name) // \"$STACK_NAME\"")
+    PRODUCT_NAME=$(echo "$CONFIG" | yq ".\"$STACK_NAME\".name // \"$STACK_NAME\"")
     base_dir="$(dirname "${BASH_SOURCE[0]}")"
     echo "🟢 --- Processing release: ${PRODUCT_NAME} ---"
     if ! CURRENT_RELEASE_VERSION=$("$base_dir/get-current-release.sh" "$PRODUCT_NAME"); then

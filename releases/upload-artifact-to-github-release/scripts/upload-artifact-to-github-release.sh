@@ -12,10 +12,12 @@ while IFS= read -r pattern || [[ -n $pattern ]]; do
   pattern=$(echo "$pattern" | xargs)
   [[ -z $pattern ]] && continue
 
-  for file in "$STACK_NAME"/$pattern; do
-    # Only include non-empty regular files
+  # Check stack-prefixed path first (monorepo), fall back to root-level (single-product repo)
+  # Use first match only to avoid uploading duplicates
+  for file in "$STACK_NAME"/$pattern $pattern; do
     if [[ -f $file && -s $file ]]; then
       ARTIFACT_FILES+=("$file")
+      break
     fi
   done
 
