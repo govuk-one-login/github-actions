@@ -172,11 +172,29 @@ else
   release_notes_content=""
 fi
 
+# Bullet list of the products (stack names) that require a release
+stacks_list=""
+if [[ -n $all_modified_stacks ]]; then
+  # Word splitting is intended: stack names are space separated
+  # shellcheck disable=SC2086
+  stacks_list=$(printf -- '- %s\n' $all_modified_stacks)
+fi
+
 if [[ $require_release_notes == true ]] && [[ -n $release_notes_content ]]; then
-  echo "✅ Release Notes are required and have been provided" | tee "$GITHUB_STEP_SUMMARY"
+  {
+    echo "✅ Release Notes are required and have been provided"
+    echo ""
+    echo "📦 Products requiring a release:"
+    echo "$stacks_list"
+  } | tee "$GITHUB_STEP_SUMMARY"
 
 elif [[ $require_release_notes == true ]] && [[ -z $release_notes_content ]]; then
-  echo "❌ Release Notes are missing from PR" | tee "$GITHUB_STEP_SUMMARY"
+  {
+    echo "❌ Release Notes are missing from PR"
+    echo ""
+    echo "📦 Products requiring a release:"
+    echo "$stacks_list"
+  } | tee "$GITHUB_STEP_SUMMARY"
   exit 1
 
 elif [[ $require_release_notes == false ]] && [[ -n $release_notes_content ]]; then
