@@ -53,7 +53,7 @@ runs:
       id: signing-profiles
       if: ${{ inputs.signing-profile-name != '' }}
       env:
-        TEMPLATE_PATH: .aws-sam/build/template.yaml
+        TEMPLATE_PATH: ${{ inputs.template-file }}
         SIGNING_PROFILE: ${{ inputs.signing-profile-name }}
       shell: bash
       run: |
