@@ -76,12 +76,20 @@ runs:
 
     - name: Run sam package
       shell: bash
+      env:
+        S3_BUCKET: ${{ inputs.destination-bucket-name }}
+        S3_PREFIX: ${{ inputs.s3-prefix }}
+        TEMPLATE_FILE: ${{ inputs.template-file }}
+        OUTPUT_TEMPLATE_FILE: ${{ inputs.output-template-file || inputs.template-file }}
+        SIGNING_PROFILES: ${{ steps.signing-profiles.outputs.profiles }}
+        METADATA: ${{ steps.metadata.outputs.metadata }}
+        REGION: ${{ inputs.aws-region }}
       run: |
         sam package \
-          --s3-prefix=${{ inputs.s3-prefix }}\
-          --s3-bucket=${{ inputs.destination-bucket-name }}\
-          --template-file=${{ inputs.template-file}}\
-          --output-template-file=${{ inputs.output-template-file || inputs.template-file }}\
-          --signing-profiles=${{ steps.signing-profiles.outputs.profiles }}\
-          --metadata=${{ inputs.s3-metadata }}\
-          --region=${{ inputs.aws-region }}
+          --s3-bucket="$S3_BUCKET" \
+          --template-file="$TEMPLATE_FILE" \
+          --output-template-file="$OUTPUT_TEMPLATE_FILE" \
+          --region="$REGION" \
+          ${S3_PREFIX:+--s3-prefix="$S3_PREFIX"} \
+          ${SIGNING_PROFILES:+--signing-profiles="$SIGNING_PROFILES"} \
+          ${METADATA:+--metadata="$METADATA"}
