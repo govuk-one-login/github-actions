@@ -1,4 +1,4 @@
-name: Package application"
+name: Package application
 description: "Runs sam package to package application"
 
 inputs:
@@ -22,7 +22,7 @@ inputs:
   sam-version:
     description: "Optional. The SAM CLI version to set up. The system version is used if not specified"
   signing-profile-name:
-    description: " Optional. Name of the profile for signing Lambda functions and layers"
+    description: "Optional. Name of the profile for signing Lambda functions and layers"
   template-file:
     description: "Required. The template file to be uploaded to S3"
     required: true
@@ -41,7 +41,7 @@ runs:
       uses: aws-actions/configure-aws-credentials@416c15366b69fd69e1df1513e25ba57af8e11d5f # v6
       with:
         role-to-assume: ${{ inputs.aws-role-arn }}
-        aws-region: ${{ inputs.aws-aws-region }}
+        aws-region: ${{ inputs.aws-region }}
 
     - name: Set up SAM CLI
       if: ${{ inputs.sam-version != '' }}
