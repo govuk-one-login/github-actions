@@ -68,6 +68,22 @@ if [[ ${1:-} == package ]]; then
     esac
   done
 
+  code_uri="s3://${s3_bucket}/${s3_prefix:+$s3_prefix/}1234567890abcdefg"
+
+  # Creates a dummy template file as an output of sam package
+  cat > "$output_template_file" << EOF
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Test template for package-application action
+Resources:
+  TestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: index.handler
+      Runtime: nodejs20.x
+      CodeUri: ${code_uri}
+EOF
+
   {
     echo "SAM_PACKAGE_S3_BUCKET=$s3_bucket"
     echo "SAM_PACKAGE_S3_PREFIX=$s3_prefix"

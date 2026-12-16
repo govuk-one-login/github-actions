@@ -61,17 +61,27 @@ runs:
         METADATA_CSV=${METADATA_CSV%,}  # Remove trailing comma, if present
         echo "metadata=$METADATA_CSV" >> "$GITHUB_OUTPUT"
 
+    - name: Get Lambda resources
+      id: get-lambda-resources
+      if: ${{ inputs.signing-profile-name != '' || inputs.s3-metadata != '' }}
+      shell: bash
+      env:
+        TEMPLATE_PATH: ${{ inputs.template-file }}
+      run: |
+        LAMBDA_RESOURCES="$(yq '.Resources | to_entries | .[] | select(.value.Type == "AWS::Serverless::Function" or .value.Type == "AWS::Serverless::LayerVersion") | .key' "$TEMPLATE_PATH" | xargs)"
+        echo "lambda-resources=$LAMBDA_RESOURCES" >> "$GITHUB_OUTPUT"
+
     - name: Build SAM signing profiles
       id: signing-profiles
       if: ${{ inputs.signing-profile-name != '' }}
       env:
         TEMPLATE_PATH: ${{ inputs.template-file }}
         SIGNING_PROFILE: ${{ inputs.signing-profile-name }}
+        LAMBDA_RESOURCES: ${{ steps.get-lambda-resources.outputs.lambda-resources }}
       shell: bash
       run: |
-        RESOURCES="$(yq '.Resources | to_entries | .[] | select(.value.Type == "AWS::Serverless::Function" or .value.Type == "AWS::Serverless::LayerVersion") | .key' "$TEMPLATE_PATH" | xargs)"
-        read -ra LIST <<< "$RESOURCES"
-        PROFILES=("${LIST[@]/%/=${SIGNING_PROFILE}}")
+        read -ra LAMBDA_LIST <<< "$LAMBDA_RESOURCES"
+        PROFILES=("${LAMBDA_LIST[@]/%/=${SIGNING_PROFILE}}")
         echo "profiles=${PROFILES[*]}" >> "$GITHUB_OUTPUT"
 
     - name: Run sam package
@@ -93,3 +103,20 @@ runs:
           ${S3_PREFIX:+--s3-prefix="$S3_PREFIX"} \
           ${SIGNING_PROFILES:+--signing-profiles="$SIGNING_PROFILES"} \
           ${METADATA:+--metadata="$METADATA"}
+
+    - name: Add metadata to signed artifacts
+      if: ${{ inputs.s3-metadata != '' }}
+      shell: bash
+      env:
+        OUTPUT_TEMPLATE_FILE: ${{ inputs.output-template-file || inputs.template-file }}
+        METADATA: ${{ steps.metadata.outputs.metadata }}
+        REGION: ${{ inputs.aws-region }}
+        LAMBDA_RESOURCES: ${{ steps.get-lambda-resources.outputs.lambda-resources }}
+      run: |
+        read -ra LAMBDA_LIST <<< "$LAMBDA_RESOURCES"
+        for lambda in "${LAMBDA_LIST[@]}"; do
+          if uri=$(yq --exit-status ".Resources.${lambda}.Properties | .CodeUri // .ContentUri" "$OUTPUT_TEMPLATE_FILE"); then
+            echo "❭ Adding metadata to $lambda"
+            aws s3 cp "$uri" "$uri" --metadata "$METADATA"
+          fi
+        done
