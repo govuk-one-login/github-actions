@@ -49,6 +49,18 @@ runs:
       with:
         version: ${{ inputs.sam-version }}
 
+    - name: Parse metadata
+      if: ${{ inputs.s3-metadata != '' }}
+      id: metadata
+      shell: bash
+      env:
+        S3_METADATA_INPUT: ${{ inputs.s3-metadata }}
+      run: |
+        # Convert supplied s3-metadata lines to CSV.  Remove blank lines, Convert newlines to commas.
+        METADATA_CSV=$(echo "$S3_METADATA_INPUT" | grep -v '^$' | tr '\n' ',')
+        METADATA_CSV=${METADATA_CSV%,}  # Remove trailing comma, if present
+        echo "metadata=$METADATA_CSV" >> "$GITHUB_OUTPUT"
+
     - name: Build SAM signing profiles
       id: signing-profiles
       if: ${{ inputs.signing-profile-name != '' }}
