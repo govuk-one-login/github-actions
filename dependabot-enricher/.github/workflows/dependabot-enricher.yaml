@@ -1,0 +1,272 @@
+name: Dependabot EPSS/KEV enrichment
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions: {}
+
+jobs:
+  enrich:
+    # Only run for PRs opened by Dependabot. All other PRs skip the job.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      vulnerability-alerts: read
+
+    steps:
+
+      # Ask GitHub which open alerts this PR was raised for. Dependabot records
+      # the link on the alert (dependabotUpdate.pullRequest), so this is exact
+      # for security updates. Version-update PRs have no link, so the
+      # comment step skips them.
+      - name: Find linked Dependabot alerts
+        id: linked-alert
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+
+          # Collect all alerts linked to this PR, not just the first one.
+          # A single version-bump PR can resolve multiple CVEs in the same package.
+          alerts=$(gh api graphql --paginate \
+            -F owner="$OWNER" -F name="$REPO_NAME" \
+            -f query='
+              query($owner: String!, $name: String!, $endCursor: String) {
+                repository(owner: $owner, name: $name) {
+                  vulnerabilityAlerts(first: 100, states: OPEN, after: $endCursor) {
+                    nodes {
+                      securityAdvisory { ghsaId }
+                      securityVulnerability { package { name ecosystem } }
+                      dependabotUpdate { pullRequest { number } }
+                    }
+                    pageInfo { hasNextPage endCursor }
+                  }
+                }
+              }' \
+            --jq '.data.repository.vulnerabilityAlerts.nodes[]
+                  | select(.dependabotUpdate.pullRequest.number == (env.PR_NUMBER | tonumber))
+                  | [.securityAdvisory.ghsaId,
+                     .securityVulnerability.package.name,
+                     .securityVulnerability.package.ecosystem]
+                  | @tsv')
+
+          if [ -n "$alerts" ]; then
+            count=$(echo "$alerts" | wc -l | tr -d ' ')
+            echo "Found ${count} alert(s) linked to PR #${PR_NUMBER}"
+            # Use heredoc to safely pass multi-line TSV through GITHUB_OUTPUT
+            echo "alerts<<EOF" >> "$GITHUB_OUTPUT"
+            echo "$alerts" >> "$GITHUB_OUTPUT"
+            echo "EOF" >> "$GITHUB_OUTPUT"
+          else
+            echo "No alerts linked to PR #${PR_NUMBER} via dependabotUpdate"
+          fi
+
+      - name: Post enrichment comment
+        env:
+          COMMENT_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Full decision sent to Slack only — not posted on the PR
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          # Minimum raw EPSS probability (0-1) for a "merge this sprint"
+          # recommendation. Override with an EPSS_THRESHOLD repository or
+          # organisation variable; defaults to 0.03 (3%).
+          EPSS_THRESHOLD: ${{ vars.EPSS_THRESHOLD || '0.03' }}
+          LINKED_ALERTS: ${{ steps.linked-alert.outputs.alerts }}
+        run: |
+          set -euo pipefail
+
+          # The threshold is interpolated into awk below, so only accept a
+          # plain number between 0 and 1.
+          if ! [[ "$EPSS_THRESHOLD" =~ ^(0(\.[0-9]+)?|1(\.0+)?)$ ]]; then
+            echo "::error::EPSS_THRESHOLD must be a number between 0 and 1 (got '${EPSS_THRESHOLD}')"
+            exit 1
+          fi
+
+          # The "Find linked Dependabot alerts" step only outputs alerts for
+          # open alerts, so an empty value means there is nothing to enrich.
+          alerts='${LINKED_ALERTS}'
+          if [ -z "$alerts" ]; then
+            echo "No open Dependabot alerts linked to this PR — skipping"
+            exit 0
+          fi
+
+          # Fetch the KEV feed once and reuse across all alerts to avoid
+          # repeated downloads in the loop.
+          kev_feed=$(curl -sf "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json")
+
+          # Loop all linked alerts. KEV membership takes priority over EPSS;
+          # among non-KEV alerts the highest EPSS drives the label decision.
+          # All alerts are accumulated for the summary table.
+          found_kev="false"
+          max_epss="-1"
+          best_advisory=""
+          summary_rows=""
+
+          while IFS=$'\t' read -r ghsa name ecosystem; do
+            # The alert doesn't include CVE ID, EPSS, CVSS or CWEs, so read
+            # them from the public global advisory.
+            advisory=$(GH_TOKEN="$COMMENT_TOKEN" gh api "advisories/${ghsa}")
+            cve=$(echo "$advisory" | jq -r '.cve_id // empty')
+            [ -z "$cve" ] && continue
+
+            epss=$(echo "$advisory" | jq -r '.epss.percentage // "0"')
+            in_kev=$(echo "$kev_feed" | jq --arg cve "$cve" '[.vulnerabilities[].cveID] | index($cve) != null')
+
+            summary_rows="${summary_rows}| ${cve} | ${ecosystem}/${name} | $(awk -v e="$epss" 'BEGIN{printf "%.2f%%", e * 100}') | ${in_kev} |\n"
+
+            if [ "$in_kev" = "true" ]; then
+              found_kev="true"
+              best_advisory="$advisory"
+            elif [ "$found_kev" = "false" ] && awk -v e="$epss" -v b="$max_epss" 'BEGIN{exit !(e+0 > b+0)}'; then
+              max_epss="$epss"
+              best_advisory="$advisory"
+            fi
+          done <<< "$alerts"
+
+          if [ -z "$best_advisory" ]; then
+            echo "No alerts with CVEs linked to this PR — skipping"
+            exit 0
+          fi
+
+          # From here down, operate on the single highest-priority advisory.
+          # All existing logic is unchanged.
+          advisory="$best_advisory"
+          cve=$(echo "$advisory" | jq -r '.cve_id // empty')
+          epss=$(echo "$advisory" | jq -r '.epss.percentage // "N/A"')
+          in_kev="$found_kev"
+
+          if [ "$in_kev" = "true" ]; then
+            recommendation="🚨 Actively exploited — do not dismiss this PR"
+            label="Active exploit"
+          elif [ "$epss" != "N/A" ] && awk -v e="$epss" -v t="$EPSS_THRESHOLD" 'BEGIN{exit !(e + 0 >= t + 0)}'; then
+            recommendation="🔥 High exploitation probability — merge this sprint"
+            label="High - Merge this sprint"
+          else
+            recommendation="🧘 Low exploitation probability — merge at normal priority"
+            label=""   # normal priority PRs are left un-labelled
+          fi
+
+          advisory_url=$(echo "$advisory" | jq -r '.html_url')
+
+          epss_percentile=$(echo "$advisory" | jq -r '.epss.percentile // empty')
+          if [ "$epss" = "N/A" ]; then
+            epss_line="N/A"
+          else
+            # Raw EPSS is a 0-1 probability; show it as a percentage.
+            epss_pct=$(awk -v e="$epss" 'BEGIN{printf "%.2f%%", e * 100}')
+            epss_line="${epss_pct}"
+            if [ -n "$epss_percentile" ]; then
+              # Percentile as an ordinal: 0.61 -> 61st, 0.93 -> 93rd, 0.12 -> 12th
+              epss_rank=$(awk -v p="$epss_percentile" 'BEGIN{
+                n = int(p * 100 + 0.5)
+                s = "th"
+                if (n % 100 < 11 || n % 100 > 13) {
+                  if (n % 10 == 1) s = "st"
+                  else if (n % 10 == 2) s = "nd"
+                  else if (n % 10 == 3) s = "rd"
+                }
+                printf "%d%s", n, s
+              }')
+              epss_line="${epss_pct} (${epss_rank} percentile)"
+            fi
+          fi
+
+          cwes=$(echo "$advisory" \
+            | jq -r '[.cwes[]? | "\(.cwe_id) (\(.name))"] | join(", ")')
+          [ -n "$cwes" ] || cwes="None listed"
+
+          # CVSS v3 base metrics: prefer the explicit v3 entry, fall back to the
+          # legacy cvss field. Only use it if the vector really is v3.x.
+          cvss_vector=$(echo "$advisory" \
+            | jq -r '.cvss_severities.cvss_v3.vector_string // .cvss.vector_string // empty')
+          cvss_score=$(echo "$advisory" \
+            | jq -r '.cvss_severities.cvss_v3.score // .cvss.score // empty')
+
+          cvss_section="CVSS v3: not available"
+          case "$cvss_vector" in
+            CVSS:3.*)
+              metrics=$(jq -rn --arg v "$cvss_vector" '
+                def names: {AV:"Attack vector",AC:"Attack complexity",PR:"Privileges required",
+                            UI:"User interaction",S:"Scope",C:"Confidentiality",
+                            I:"Integrity",A:"Availability"};
+                def vals: {AV:{N:"Network",A:"Adjacent",L:"Local",P:"Physical"},
+                           AC:{L:"Low",H:"High"},
+                           PR:{N:"None",L:"Low",H:"High"},
+                           UI:{N:"None",R:"Required"},
+                           S:{U:"Unchanged",C:"Changed"},
+                           C:{N:"None",L:"Low",H:"High"},
+                           I:{N:"None",L:"Low",H:"High"},
+                           A:{N:"None",L:"Low",H:"High"}};
+                $v | split("/")[1:]
+                   | map(split(":") | select(length == 2) | . as [$k, $x]
+                         | select(names[$k])
+                         | "- \(names[$k]): \(vals[$k][$x] // $x)")
+                   | join("\n")')
+              cvss_section="CVSS v3 base score: ${cvss_score} (\`${cvss_vector}\`)
+          ${metrics}"
+              ;;
+          esac
+
+          export GH_TOKEN="$COMMENT_TOKEN"
+
+          # Minimal non-descriptive PR comment — full detail kept out of the PR
+          existing_id=$(gh api "repos/${REPO}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("Security assessment"))) | .id' \
+            | head -1)
+
+          if [ -n "$existing_id" ]; then
+            gh api --method PATCH "repos/${REPO}/issues/comments/${existing_id}" \
+              -f body="Security assessment complete — see Actions summary for details."
+          else
+            gh api --method POST "repos/${REPO}/issues/${PR_NUMBER}/comments" \
+              -f body="Security assessment complete — see Actions summary for details."
+          fi
+
+          # Keep the priority label in step with the recommendation: this runs on
+          # every push to the PR, so remove any stale label we manage first.
+          for managed in "Active exploit" "High - Merge this sprint"; do
+            if [ "$managed" != "$label" ]; then
+              encoded=$(jq -rn --arg l "$managed" '$l | @uri')
+              gh api --method DELETE \
+                "repos/${REPO}/issues/${PR_NUMBER}/labels/${encoded}" \
+                --silent 2>/dev/null || true   # 404 if the PR doesn't have it
+            fi
+          done
+
+          if [ -n "$label" ]; then
+            # Adding a label that doesn't exist yet creates it in the repo.
+            gh api --method POST "repos/${REPO}/issues/${PR_NUMBER}/labels" \
+              -f "labels[]=${label}" --silent
+          fi
+
+          # Actions summary — all linked alerts first, then full detail for the
+          # highest priority advisory, visible to repo members only
+          {
+            echo "### Dependabot PR #${PR_NUMBER}"
+            echo "#### All linked alerts"
+            echo "| CVE | Package | EPSS | KEV |"
+            echo "| --- | --- | --- | --- |"
+            printf "%b" "$summary_rows"
+            echo ""
+            echo "#### Highest priority: \`${cve}\`"
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| CVE | ${cve} |"
+            echo "| EPSS | ${epss_line} |"
+            echo "| KEV | ${in_kev} |"
+            echo "| Assessment | ${recommendation} |"
+            echo "| CWE | ${cwes} |"
+            echo ""
+            echo "${cvss_section}"
+          } >> $GITHUB_STEP_SUMMARY
+
+          # Slack — full decision to private channel, not visible on the PR
+          curl -sf -X POST "$SLACK_WEBHOOK_URL" \
+            -H 'Content-type: application/json' \
+            -d "{\"text\": \"Dependabot PR #${PR_NUMBER} — ${cve}\n${recommendation}\nEPSS: ${epss_line} | KEV: ${in_kev}\nCVSS: ${cvss_score} | CWE: ${cwes}\n${advisory_url}\"}"
