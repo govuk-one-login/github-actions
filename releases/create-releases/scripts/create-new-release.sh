@@ -31,8 +31,7 @@ PRODUCT_ARTIFACT_PATHS=""
 
 if [[ -n $CONFIG ]]; then
   PRODUCT_PATH=$(echo "$CONFIG" | yq '
-    .[]
-    | to_entries[]
+    to_entries[]
     | select(.key == "'"$STACK_NAME"'")
     | select(.value["path"] != null)
     | .value["path"]
@@ -46,8 +45,7 @@ if [[ -n $CONFIG ]]; then
   fi
 
   PRODUCT_ARTIFACT_PATHS=$(echo "$CONFIG" | yq '
-    .[]
-    | to_entries[]
+    to_entries[]
     | select(.key == "'"$PRODUCT_PATH"'")
     | select(.value["artifact-paths"] != null)
     | .value["artifact-paths"]
