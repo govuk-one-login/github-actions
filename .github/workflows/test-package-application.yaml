@@ -18,8 +18,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
 
-      - name: Set up stub SAM CLI
-        run: echo "./.github/stubs/sam" >> "$GITHUB_PATH"
+      - name: Set up stubs for SAM & AWS CLI
+        run: |
+          echo "./.github/stubs/sam" >> "$GITHUB_PATH"
+          echo "./.github/stubs/aws" >> "$GITHUB_PATH"
 
       - name: Create test template
         run: |
@@ -45,6 +47,11 @@ jobs:
           output-template-file: cf-template.yaml
           s3-prefix: test-prefix
           aws-region: eu-west-2
+          signing-profile-name: aws-signer
+          s3-metadata: |
+            repository=${{ github.repository }}
+            commitsha=abc123efg456
+            version=1.0.0
 
       - name: Verify sam package was called correctly
         run: |
@@ -53,4 +60,12 @@ jobs:
           [ "$SAM_PACKAGE_TEMPLATE" = "template.yaml" ] || { echo "❌ template-file mismatch"; exit 1; }
           [ "$SAM_PACKAGE_OUTPUT_TEMPLATE" = "cf-template.yaml" ] || { echo "❌ output-template-file mismatch"; exit 1; }
           [ "$SAM_PACKAGE_REGION" = "eu-west-2" ] || { echo "❌ region mismatch"; exit 1; }
+          [ "$SAM_PACKAGE_METADATA" = "repository=govuk-one-login/github-actions,commitsha=abc123efg456,version=1.0.0" ] || { echo "❌ metadata mismatch"; exit 1; }
+          [ "$SAM_PACKAGE_SIGNING_PROFILES" = "TestFunction=aws-signer" ] || { echo "❌ signing profiles mismatch"; exit 1; }
           echo "✅ sam package called correctly"
+
+      - name: Verify signed artifacts have metadata added
+        run: |
+          [ "$S3_COPIED_FROM" = "s3://test-bucket/test-prefix/1234567890abcdefg" ] || { echo "❌ Source S3 URI mismatch"; exit 1; }
+          [ "$S3_COPIED_TO" = "s3://test-bucket/test-prefix/1234567890abcdefg" ] || { echo "❌ Destination S3 URI mismatch"; exit 1; }
+          [ "$S3_COPIED_TO_METADATA" = "repository=govuk-one-login/github-actions,commitsha=abc123efg456,version=1.0.0" ] || { echo "❌ Signed artifact metadata mismatch"; exit 1; }
