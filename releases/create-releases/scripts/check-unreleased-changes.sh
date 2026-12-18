@@ -28,7 +28,7 @@ release_published_at=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${releas
   -H "X-GitHub-Api-Version: 2022-11-28" 2> /dev/null |
   jq -r '.published_at')
 
-pr_merged_at=$(gh pr view "$PR_NUMBER" -R govuk-one-login/devplatform-deploy --json mergedAt --jq '.mergedAt')
+pr_merged_at=$(gh pr view "$PR_NUMBER" -R "${GITHUB_REPOSITORY}" --json mergedAt --jq '.mergedAt' 2> /dev/null) || true
 
 pr_numbers_since=$(gh api --paginate "search/issues?q=repo:${GITHUB_REPOSITORY}+type:pr+is:merged+base:main+merged:${pr_merged_at}..${release_published_at}+sort:created-asc" \
   -H "Accept: application/vnd.github+json" \

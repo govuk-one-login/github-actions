@@ -9,13 +9,13 @@ run_release_process() {
   CONFIG="${CONFIG:-}"
   CONFIG_FILE="${CONFIG_FILE:-}"
   base_dir="$(dirname "${BASH_SOURCE[0]}")"
-  if ! CONFIG=$("$base_dir/../../check-release-notes/scripts/load-release-config.sh" "${CONFIG}" "${CONFIG_FILE}"); then
+  if ! CONFIG=$("$base_dir/../../check-release-notes/scripts/load-release-config.sh"); then
     echo "❌ Error loading product specific config" | tee "$GITHUB_STEP_SUMMARY"
     exit 1
   fi
 
   for STACK_NAME in ${ALL_MODIFIED_STACKS}; do
-    PRODUCT_NAME=$(echo "$CONFIG" | yq ".\"$STACK_NAME\".name // \"$STACK_NAME\"")
+    PRODUCT_NAME=$(echo "$CONFIG" | yq e "to_entries | .[] | select(.key == \"$STACK_NAME\") | .value.name // .key" -)
     base_dir="$(dirname "${BASH_SOURCE[0]}")"
     echo "🟢 --- Processing release: ${PRODUCT_NAME} ---"
     if ! CURRENT_RELEASE_VERSION=$("$base_dir/get-current-release.sh" "$PRODUCT_NAME"); then
