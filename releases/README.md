@@ -1,6 +1,6 @@
 # Release Actions
 
-Shared actions for managing the release lifecycle of products in this repository.
+Shared actions for managing the release process of products across Digital Identity repositories.
 
 ---
 
@@ -21,8 +21,6 @@ Validates that a PR includes release notes when changes are made to tracked prod
   ### _End Release Notes_
   ```
 
-- If all changed files are covered by `exclude-patterns`, no release will be created and release notes are not required — the `## Release Notes` section can be left as the PR template default.
-
 ### Caveats
 
 - Only one of `config` or `config-file` should be provided, not both.
@@ -36,13 +34,15 @@ Validates that a PR includes release notes when changes are made to tracked prod
 config:
   - my-product:
   - my-other-product:
-      name: my-other-product   # Release tag name. Defaults to the key (my-other-product)
-      path: src                # Directory that triggers a release. Defaults to the key (my-other-product)
-      exclude-patterns:        # Glob patterns to exclude, additive to the global exclude-patterns input
+      name: my-other-product # Release tag name. Defaults to the key (my-other-product)
+      path: src # Directory that triggers a release. Defaults to the key (my-other-product)
+      exclude-patterns: # Glob patterns to exclude, additive to the global exclude-patterns input
         - tests/**
 ```
 
 `name` and `path` are independent — `name` controls the release tag (e.g. `my-product/v1.0.0`), and `path` controls which directory triggers a release. For example, changes in `src` can trigger a release tagged `my-product/v1.0.0` rather than `src/v1.0.0`.
+
+`exclude-patterns` can be set both as an action input (applying globally to all products) and per product in the config. Per-product patterns are appended to the global ones — e.g. use the global input to exclude `tests/**` across all products, and the per-product `exclude-patterns` to exclude files specific to that product.
 
 **Inline `config` format**:
 
@@ -50,11 +50,15 @@ config:
 - name: Check release notes
   uses: govuk-one-login/github-actions/releases/check-release-notes@main
   with:
+    exclude-patterns: |
+      tests/**
     config: |
       - my-product:
       - my-other-product:
           name: my-other-product
           path: src
+          exclude-patterns:
+            - docs/**
 ```
 
 ### How to use it
@@ -69,13 +73,13 @@ config:
       **/README.md
 ```
 
-| Input | Required | Description |
-|---|---|---|
-| `exclude-patterns` | No | Glob patterns of files/directories to exclude from release tracking |
-| `config` | No | Inline YAML config string defining tracked products |
-| `config-file` | No | Path to a YAML config file defining tracked products |
-| `pr-body` | No | Override the PR body (used for testing) |
-| `pr-number` | No | Override the PR number (used for testing) |
+| Input              | Required | Description                                                         |
+| ------------------ | -------- | ------------------------------------------------------------------- |
+| `exclude-patterns` | No       | Glob patterns of files/directories to exclude from release tracking |
+| `config`           | No       | Inline YAML config string defining tracked products                 |
+| `config-file`      | No       | Path to a YAML config file defining tracked products                |
+| `pr-body`          | No       | Override the PR body (used for testing)                             |
+| `pr-number`        | No       | Override the PR number (used for testing)                           |
 
 ---
 
@@ -94,7 +98,6 @@ Creates GitHub releases for each product modified in a merged PR. Reads release 
 ### Caveats
 
 - Only one of `config` or `config-file` should be provided, not both.
-- If no release-tracked files are changed, no release is created.
 - If all changed files are covered by `exclude-patterns`, no release will be created and release notes are not required — the `## Release Notes` section can be left as the PR template default.
 - When using the inline `config` input, the value must use the YAML block scalar `|` to preserve newlines. When using `config-file`, the file must include a top-level `config:` key.
 
@@ -104,13 +107,15 @@ Creates GitHub releases for each product modified in a merged PR. Reads release 
 config:
   - my-product:
   - my-other-product:
-      name: my-other-product   # Release tag name. Defaults to the key (my-other-product)
-      path: src                # Directory that triggers a release. Defaults to the key (my-other-product)
-      exclude-patterns:        # Glob patterns to exclude, additive to the global exclude-patterns input
+      name: my-other-product # Release tag name. Defaults to the key (my-other-product)
+      path: src # Directory that triggers a release. Defaults to the key (my-other-product)
+      exclude-patterns: # Glob patterns to exclude, additive to the global exclude-patterns input
         - tests/**
 ```
 
 `name` and `path` are independent — `name` controls the release tag (e.g. `my-product/v1.0.0`), and `path` controls which directory triggers a release. For example, changes in `src` can trigger a release tagged `my-product/v1.0.0` rather than `src/v1.0.0`.
+
+`exclude-patterns` can be set both as an action input (applying globally to all products) and per product in the config. Per-product patterns are appended to the global ones — e.g. use the global input to exclude `tests/**` across all products, and the per-product `exclude-patterns` to exclude files specific to that product.
 
 **Inline `config` format**:
 
@@ -118,11 +123,15 @@ config:
 - name: Create releases
   uses: govuk-one-login/github-actions/releases/create-releases@main
   with:
+    exclude-patterns: |
+      tests/**
     config: |
       - my-product:
       - my-other-product:
           name: my-other-product
           path: src
+          exclude-patterns:
+            - docs/**
 ```
 
 ### How to use it
@@ -140,16 +149,16 @@ config:
       **/README.md
 ```
 
-| Input | Required | Description |
-|---|---|---|
-| `gh-app-token` | Yes | GitHub App token used to create releases and trigger downstream workflows |
-| `artifact-paths` | No | Glob patterns of artifacts to upload to the release |
-| `exclude-patterns` | No | Glob patterns of files/directories to exclude from release tracking |
-| `pre-release` | No | Mark the release as a pre-release. Defaults to `false` |
-| `latest-release` | No | Mark the release as latest. Defaults to `true` |
-| `publish-release` | No | Publish immediately rather than creating a draft. Defaults to `true` |
-| `config` | No | Inline YAML config string defining tracked products |
-| `config-file` | No | Path to a YAML config file defining tracked products |
+| Input              | Required | Description                                                               |
+| ------------------ | -------- | ------------------------------------------------------------------------- |
+| `gh-app-token`     | Yes      | GitHub App token used to create releases and trigger downstream workflows |
+| `artifact-paths`   | No       | Glob patterns of artifacts to upload to the release                       |
+| `exclude-patterns` | No       | Glob patterns of files/directories to exclude from release tracking       |
+| `pre-release`      | No       | Mark the release as a pre-release. Defaults to `false`                    |
+| `latest-release`   | No       | Mark the release as latest. Defaults to `true`                            |
+| `publish-release`  | No       | Publish immediately rather than creating a draft. Defaults to `true`      |
+| `config`           | No       | Inline YAML config string defining tracked products                       |
+| `config-file`      | No       | Path to a YAML config file defining tracked products                      |
 
 ---
 
@@ -162,7 +171,7 @@ Uploads one or more artifact files to an existing GitHub release.
 ### Requirements
 
 - The target release must already exist.
-- `release-tag` must match an existing release tag (e.g. `sam-deploy-pipeline/v3.5.6`).
+- `release-tag` must match an existing release tag (e.g. `my-product/v1.0.0`).
 
 ### Caveats
 
@@ -174,17 +183,17 @@ Uploads one or more artifact files to an existing GitHub release.
 - name: Upload artifact to GitHub release
   uses: govuk-one-login/github-actions/releases/upload-artifact-to-github-release@main
   with:
-    artifact-paths: cf-template.yaml
+    artifact-paths: template.yaml
     release-tag: ${{ env.RELEASE_TAG }}
     gh-app-token: ${{ secrets.GH_APP_TOKEN }}
 ```
 
-| Input | Required | Description |
-|---|---|---|
-| `artifact-paths` | Yes | Glob patterns of artifacts to upload |
-| `release-tag` | Yes | The release tag to upload to (e.g. `my-product/v1.2.3`) |
-| `gh-app-token` | No | GitHub App token. Falls back to `GITHUB_TOKEN` if not provided |
-| `pull-repository` | No | Whether to checkout the repository before uploading. Defaults to `false` |
+| Input             | Required | Description                                                              |
+| ----------------- | -------- | ------------------------------------------------------------------------ |
+| `artifact-paths`  | Yes      | Glob patterns of artifacts to upload                                     |
+| `release-tag`     | Yes      | The release tag to upload to (e.g. `my-product/v1.2.3`)                  |
+| `gh-app-token`    | No       | GitHub App token. Falls back to `GITHUB_TOKEN` if not provided           |
+| `pull-repository` | No       | Whether to checkout the repository before uploading. Defaults to `false` |
 
 ---
 
@@ -192,7 +201,7 @@ Uploads one or more artifact files to an existing GitHub release.
 
 ### Summary
 
-Uploads a CloudFormation template to S3. Optionally publishes a versioned copy alongside the unversioned one, and prevents overwriting an already-published versioned template.
+Uploads a CloudFormation template to S3. Optionally publishes versioned copies alongside the unversioned one, and prevents overwriting an already-published versioned template.
 
 ### Requirements
 
@@ -201,7 +210,7 @@ Uploads a CloudFormation template to S3. Optionally publishes a versioned copy a
 ### Caveats
 
 - If `template-version` is provided and a versioned object already exists at that key in S3, the action will fail to prevent accidental overwrites.
-- Both a versioned (`template-v1.2.3.yaml`) and unversioned (`template.yaml`) copy are uploaded when `template-version` is set.
+- An unversioned template is uploaded (e.g. `template.yaml`) and major, minor and patch versioned templates are also uploaded (e.g. `template-v1.yaml`, `template-v1.2.yaml`, `template-v1.2.0.yaml`) when `template-version` is set.
 
 ### How to use it
 
@@ -209,65 +218,21 @@ Uploads a CloudFormation template to S3. Optionally publishes a versioned copy a
 - name: Upload template to S3
   uses: govuk-one-login/github-actions/releases/upload-templates-to-s3@main
   with:
-    template: cf-template.yaml
+    template: template.yaml
     destination-bucket-name: my-deployment-bucket
     s3-prefix: my-product
     template-version: ${{ env.RELEASE_VERSION }}
     aws-role-arn: ${{ secrets.DEPLOYER_ROLE_ARN }}
 ```
 
-| Input | Required | Description |
-|---|---|---|
-| `template` | Yes | Path to the template file to upload |
-| `destination-bucket-name` | Yes | S3 bucket to upload to |
-| `aws-role-arn` | No | IAM role ARN to assume. If not provided, uses existing credentials |
-| `aws-region` | No | AWS region. Defaults to `eu-west-2` |
-| `s3-prefix` | No | S3 key prefix for the uploaded object |
-| `s3-object-key` | No | S3 object key. Defaults to `template.yaml` |
-| `s3-metadata` | No | Newline-delimited `key=value` pairs to set as S3 object metadata |
-| `template-version` | No | Semver version string. When set, a versioned copy is also uploaded |
-| `pull-repository` | No | Whether to checkout the repository before uploading. Defaults to `false` |
-
----
-
-## `sam/package-application`
-
-### Summary
-
-Runs `sam package` to upload Lambda function code and layer dependencies to S3 and produce a packaged CloudFormation template with resolved S3 URIs.
-
-### Requirements
-
-- AWS credentials must be available, either via `aws-role-arn` or pre-configured in the environment.
-- The SAM CLI must be installed, or a version specified via `sam-version`.
-
-### Caveats
-
-- If `output-template-file` is not set, the input `template-file` is overwritten with the packaged output.
-- Code signing via `signing-profile-name` requires the SAM build output to be present at `.aws-sam/build/template.yaml`.
-
-### How to use it
-
-```yaml
-- name: Package application
-  uses: govuk-one-login/github-actions/sam/package-application@main
-  with:
-    template-file: template.yaml
-    destination-bucket-name: my-deployment-bucket
-    output-template-file: cf-template.yaml
-    s3-prefix: my-product
-    aws-role-arn: ${{ secrets.DEPLOYER_ROLE_ARN }}
-```
-
-| Input | Required | Description |
-|---|---|---|
-| `template-file` | Yes | Path to the SAM template to package |
-| `destination-bucket-name` | Yes | S3 bucket where Lambda artifacts are uploaded |
-| `output-template-file` | No | Output path for the packaged template. Defaults to overwriting `template-file` |
-| `s3-prefix` | No | S3 key prefix for uploaded artifacts |
-| `s3-metadata` | No | Newline-delimited `key=value` pairs to set as S3 object metadata |
-| `aws-role-arn` | No | IAM role ARN to assume. If not provided, uses existing credentials |
-| `aws-region` | No | AWS region. Defaults to `eu-west-2` |
-| `sam-version` | No | SAM CLI version to install. Uses the system version if not specified |
-| `signing-profile-name` | No | AWS Signer profile name for signing Lambda functions and layers |
-| `pull-repository` | No | Whether to checkout the repository before packaging. Defaults to `false` |
+| Input                     | Required | Description                                                              |
+| ------------------------- | -------- | ------------------------------------------------------------------------ |
+| `template`                | Yes      | Path to the template file to upload                                      |
+| `destination-bucket-name` | Yes      | S3 bucket to upload to                                                   |
+| `aws-role-arn`            | No       | IAM role ARN to assume. If not provided, uses existing credentials       |
+| `aws-region`              | No       | AWS region. Defaults to `eu-west-2`                                      |
+| `s3-prefix`               | No       | S3 key prefix for the uploaded object                                    |
+| `s3-object-key`           | No       | S3 object key. Defaults to `template.yaml`                               |
+| `s3-metadata`             | No       | Newline-delimited `key=value` pairs to set as S3 object metadata         |
+| `template-version`        | No       | Semver version string. When set, a versioned copy is also uploaded       |
+| `pull-repository`         | No       | Whether to checkout the repository before uploading. Defaults to `false` |
