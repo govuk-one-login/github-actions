@@ -7,7 +7,7 @@ set -euo pipefail
 CONFIG="${CONFIG:-}"
 CONFIG_FILE="${CONFIG_FILE:-}"
 base_dir="$(dirname "${BASH_SOURCE[0]}")"
-if ! CONFIG=$("$base_dir/load-release-config.sh" "${CONFIG}" "${CONFIG_FILE}"); then
+if ! CONFIG=$("$base_dir/load-release-config.sh"); then
   echo "❌ Error loading product specific config" | tee "$GITHUB_STEP_SUMMARY"
   exit 1
 fi
@@ -22,8 +22,7 @@ EXTRA_EXCLUDE_PATTERNS=""
 # Single quotes are required to prevent Bash from expanding the yq internal variable ($prefix)
 # shellcheck disable=SC2016
 EXTRA_EXCLUDE_PATTERNS=$(echo "$CONFIG" | yq '
-  .[]
-  | to_entries[]
+  to_entries[]
   | select(.value["exclude-patterns"] != null)
   | ((.value.path // .key) | sub("/+$", "")) as $prefix
   | .value["exclude-patterns"]
@@ -148,8 +147,8 @@ while IFS= read -r changed_dir; do
   if [[ $should_include == "true" ]]; then
     require_release_notes=true
 
-    # Resolve the stack name (name field, or key, or changed_dir) from the matched path
-    stack_entry=$(echo "$CONFIG" | yq e "to_entries | .[] | select((.value.path // .key) == \"${product_path:-$changed_dir}\") | .value.name // .key" - 2> /dev/null)
+    # Resolve the stack key from the matched path
+    stack_entry=$(echo "$CONFIG" | yq e "to_entries | .[] | select((.value.path // .key) == \"${product_path:-$changed_dir}\") | .key" - 2> /dev/null)
     stack_entry="${stack_entry:-${product_path:-$changed_dir}}"
 
     if [[ -z $all_modified_stacks ]]; then

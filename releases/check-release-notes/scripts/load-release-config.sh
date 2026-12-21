@@ -18,6 +18,7 @@ if [[ -n ${CONFIG} && -n ${CONFIG_FILE} ]]; then
   echo "❌ Inputs 'config' and 'config-file' cannot both be specified" | tee -a "$GITHUB_STEP_SUMMARY" >&2
   exit 1
 elif [[ -n ${CONFIG} ]]; then
+  CONFIG=$(echo "$CONFIG" | yq e 'if has("config") then .config[] else .[] end' -)
   echo "ℹ️ Loaded product specific config from input parameter" >&2
 elif [[ -n ${CONFIG_FILE} ]]; then
   CONFIG=$(yq e 'if has("config") then .config[] else .[] end' < "${CONFIG_FILE}")
