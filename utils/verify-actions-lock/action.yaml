@@ -14,16 +14,11 @@ inputs:
 runs:
   using: "composite"
   steps:
-    - name: Install github/gh-actions-lock
+    - name: Validate actions.lock
       shell: bash
       env:
         ACTION_LOCK_VER: ${{ inputs.action-lock-version }}
-      run: gh extension install github/gh-actions-lock --pin "${ACTION_LOCK_VER}"
-
-    - name: Validate actions.lock
-      # Check .github/workflows/actions.lock against .github/workflows/*.{yaml,yml}
-      # if: success()   # Default/implisit
-      shell: bash
-      env:
         DO_JSON: ${{ inputs.json }}
-      run: gh actions-lock --verify "${DO_JSON}"
+      run: |
+        gh extension install github/gh-actions-lock --pin "${ACTION_LOCK_VER}"
+        gh actions-lock --verify "${DO_JSON}"
