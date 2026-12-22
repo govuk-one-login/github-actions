@@ -1,0 +1,29 @@
+name: "Verify gh action lock"
+description: "Verifies 'gh action-lock' against all actions"
+
+inputs:
+  action-lock-version:
+    description: "Version of github/gh-actions-lock to install"
+    required: false
+    default: "v0.5.1"
+  json:
+    description: "Report in json format. Set to '--json' to enable"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install github/gh-actions-lock
+      shell: bash
+      env:
+        ACTION_LOCK_VER: ${{ inputs.action-lock-version} }
+      run: gh extension install github/gh-actions-lock --pin "${ACTION_LOCK_VER}"
+
+    - name: Validate actions.lock
+      # Check .github/workflows/actions.lock against .github/workflows/*.{yaml,yml}
+      # if: success()   # Default/implisit
+      shell: bash
+      env:
+        DO_JSON: ${{ inputs.json }
+      run: gh actions-lock --verify "${DO_JSON}"
