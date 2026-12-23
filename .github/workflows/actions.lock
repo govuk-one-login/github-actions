@@ -4,7 +4,15 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/check-pr.yml':
+        - 'actions/cache@3edfce9056124e459a23f683a21433670d47daca'
+        - 'actions/checkout@v7'
         - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
+        - 'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
+        - 'bridgecrewio/checkov-action@v12'
+        - 'github/codeql-action@v4'
+        - 'hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e'
+        - 'terraform-linters/setup-tflint@v6'
     '.github/workflows/test-await-artifact.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/test-beautify-branch-name.yml':
@@ -15,18 +23,27 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/test-check-stacks-exist.yml':
         - 'actions/checkout@v7.0.1'
+        - 'aws-actions/configure-aws-credentials@v6'
     '.github/workflows/test-delete-stacks.yml':
         - 'actions/checkout@v7.0.1'
+        - 'aws-actions/configure-aws-credentials@v6'
     '.github/workflows/test-delete-stale-log-groups.yml':
         - 'actions/checkout@v7.0.1'
+        - 'aws-actions/configure-aws-credentials@v6'
     '.github/workflows/test-deploy-to-paas.yml':
         - 'actions/checkout@v7.0.1'
+        - 'govuk-one-login/github-actions@92639740da7f67f445d10711e7b0fc1c9022f602'
     '.github/workflows/test-get-ssm-parameters.yml':
         - 'actions/checkout@v7.0.1'
+        - 'aws-actions/configure-aws-credentials@v6'
     '.github/workflows/test-get-stale-stacks.yml':
         - 'actions/checkout@v7.0.1'
+        - 'aws-actions/configure-aws-credentials@v6'
     '.github/workflows/test-package-application.yaml':
+        - 'actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a'
         - 'actions/checkout@v7.0.1'
+        - 'aws-actions/configure-aws-credentials@416c15366b69fd69e1df1513e25ba57af8e11d5f'
+        - 'aws-actions/setup-sam@341eee193f458fa5aae5d52c94b0c5cf3a1c5a52'
     '.github/workflows/test-parse-parameters.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/test-print-file-to-step-summary.yml':
@@ -36,18 +53,99 @@ workflows:
     '.github/workflows/test-slack-notification.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/test-upload-artifact-to-github-release.yaml':
+        - 'actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a'
         - 'actions/checkout@v7.0.1'
     '.github/workflows/test-upload-assets.yml':
+        - 'actions/checkout@v7'
         - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
+        - 'aws-actions/configure-aws-credentials@v6'
     '.github/workflows/test-upload-versioned-template.yml':
+        - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/checkout@v7.0.1'
+        - 'aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd'
     '.github/workflows/test-verify-actions-lock.yml':
         - 'actions/checkout@v7.0.1'
     '.github/workflows/verify-action-lockfile.yml':
         - 'actions/checkout@v7.0.1'
 dependencies:
+    'actions/cache@3edfce9056124e459a23f683a21433670d47daca':
+        ref: 'main'
+        commit: 'sha1-3edfce9056124e459a23f683a21433670d47daca'
+        owner_id: 44036562
+        repo_id: 215566462
+    'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
+        ref: 'v7.0.1'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
+        owner_id: 44036562
+        repo_id: 197814629
+    'actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a':
+        ref: 'main'
+        commit: 'sha1-f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a'
+        owner_id: 44036562
+        repo_id: 197814629
+    'actions/checkout@v7':
+        ref: 'v7'
+        commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
+        owner_id: 44036562
+        repo_id: 197814629
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
+    'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1':
+        ref: 'v7.1.0'
+        commit: 'sha1-949feb2413d6458794dcd2491c4babbbce0c15c1'
+        owner_id: 44036562
+        repo_id: 189476904
+    'actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0':
+        ref: 'v7.1.0'
+        commit: 'sha1-6d4fd22b20465ccc0f7354476588e8df7c9ca0e0'
+        owner_id: 44036562
+        repo_id: 192625525
+    'aws-actions/configure-aws-credentials@416c15366b69fd69e1df1513e25ba57af8e11d5f':
+        ref: 'main'
+        commit: 'sha1-416c15366b69fd69e1df1513e25ba57af8e11d5f'
+        owner_id: 57468012
+        repo_id: 220391287
+    'aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd':
+        ref: 'v6.3.0'
+        commit: 'sha1-e1253824e5c10ff9df46874f81ed3ec929e19cfd'
+        owner_id: 57468012
+        repo_id: 220391287
+    'aws-actions/configure-aws-credentials@v6':
+        ref: 'v6'
+        commit: 'sha1-789683517d297d8e6dae7a179e3ab5483a61a739'
+        owner_id: 57468012
+        repo_id: 220391287
+    'aws-actions/setup-sam@341eee193f458fa5aae5d52c94b0c5cf3a1c5a52':
+        ref: 'v3'
+        commit: 'sha1-341eee193f458fa5aae5d52c94b0c5cf3a1c5a52'
+        owner_id: 57468012
+        repo_id: 348485922
+    'bridgecrewio/checkov-action@v12':
+        ref: 'v12'
+        commit: 'sha1-172e92467db810283fc976574dcdd08a704bc432'
+        owner_id: 48174253
+        repo_id: 256738016
+    'github/codeql-action@v4':
+        ref: 'v4'
+        commit: 'sha1-536ab0cf61cdc964bbc218ac93b5274e7c297b2c'
+        owner_id: 9919
+        repo_id: 259445878
+    'govuk-one-login/github-actions@92639740da7f67f445d10711e7b0fc1c9022f602':
+        ref: 'main'
+        commit: 'sha1-92639740da7f67f445d10711e7b0fc1c9022f602'
+        owner_id: 105353241
+        repo_id: 708735427
+    'hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e':
+        ref: 'v4.0.1'
+        commit: 'sha1-dfe3c3f87815947d99a8997f908cb6525fc44e9e'
+        owner_id: 761456
+        repo_id: 258271226
+    'terraform-linters/setup-tflint@v6':
+        ref: 'v6'
+        commit: 'sha1-6ffdbaa3be476b3431f7275c26966ef32ff60337'
+        owner_id: 54197850
+        repo_id: 281705852
