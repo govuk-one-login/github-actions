@@ -1,0 +1,27 @@
+name: Verify actions lock test
+
+on: pull_request
+permissions:
+  contents: read
+
+concurrency:
+  group: test-verify-actions-lock-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  run-tests:
+    name: Test action
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Pull repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Verify actions lock
+        uses: $/utils/verify-actions-lock
+
+      - name: Verify actions lock with JSON output
+        uses: $/utils/verify-actions-lock
+        with:
+          json: --json

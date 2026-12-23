@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub AWS CLI
         run: echo "./.github/stubs/aws" >> "$GITHUB_PATH"
@@ -21,7 +21,7 @@ jobs:
 
       - name: Verify one stack exists
         id: verify-one-stack-exists
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: test-one
           verbose: 'true'
@@ -33,7 +33,7 @@ jobs:
 
       - name: Verify multiple stacks exists
         id: verify-many-stacks-exist
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: test-one test-two test-three
           verbose: 'true'
@@ -45,7 +45,7 @@ jobs:
 
       - name: Verify multiple newline-delimited stacks exists
         id: verify-many-stacks-exist-newline
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: |
             test-one
@@ -60,7 +60,7 @@ jobs:
 
       - name: Verify one stack does not exists
         id: verify-one-stack-does-not-exists
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: invalid-stack
           verbose: 'true'
@@ -74,7 +74,7 @@ jobs:
 
       - name: Verify multiple stacks do not exists
         id: verify-many-stacks-do-not-exist
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: invalid-stack-one invalid-stack-two invalid-stack-three
           verbose: 'true'
@@ -88,7 +88,7 @@ jobs:
 
       - name: Verify some stacks exists
         id: verify-some-stacks-exist
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: test-one invalid-stack-one invalid-stack-two test-two invalid-stack-three test-three
           verbose: 'true'
@@ -99,7 +99,7 @@ jobs:
 
 
       - name: Set environment variable with one value
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: test-one
           set-env-var: EXISTING_STACK
@@ -111,7 +111,7 @@ jobs:
 
 
       - name: Set environment variable with multiple values
-        uses: ./sam/check-stacks-exist
+        uses: $/sam/check-stacks-exist
         with:
           stack-names: test-one test-two test-three
           set-env-var: EXISTING_STACKS

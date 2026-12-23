@@ -19,7 +19,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub GitHub CLI/API
         run: echo "./.github/stubs/gh" >> "$GITHUB_PATH"
@@ -44,7 +44,7 @@ jobs:
           echo "temp" > "$STACK_NAME/template.yaml"
 
       - name: Upload artifact
-        uses: ./releases/upload-artifact-to-github-release
+        uses: $/releases/upload-artifact-to-github-release
         with:
           artifact-paths: template.yaml
           release-tag: ${{ env.RELEASE_TAG }}

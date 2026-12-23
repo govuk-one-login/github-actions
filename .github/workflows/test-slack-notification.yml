@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub AWS CLI
         run: echo "./.github/stubs/aws" >> "$GITHUB_PATH"
@@ -21,7 +21,7 @@ jobs:
       - name: Slack notification
         env:
           WORKDIR: ${{ github.workspace }}
-        uses: ./slack/send-slack-notification
+        uses: $/slack/send-slack-notification
         id: slack-notification
         with:
           sns-topic-arn: some-sns-topic-arn

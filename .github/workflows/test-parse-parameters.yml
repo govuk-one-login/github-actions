@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
 
       - name: Parse single-line parameters
         id: parse-single-line-params
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           parameters: sky=blue | test="foo bar"
           associative-array: true
@@ -30,7 +30,7 @@ jobs:
 
       - name: Parse single-line parameters without quotes
         id: parse-single-line-params-no-quotes
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           parameters: sky=blue | test=foo bar
           associative-array: true
@@ -42,7 +42,7 @@ jobs:
 
       - name: Parse compact single-line parameters
         id: parse-single-line-params-compact
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           parameters: sky=blue|test="foo bar"
           associative-array: true
@@ -54,7 +54,7 @@ jobs:
 
       - name: Parse single-line parameters with spaces
         id: parse-single-line-params-spaces
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           parameters: sky = blue | test = foo bar
           associative-array: true
@@ -66,7 +66,7 @@ jobs:
 
       - name: Parse single-line parameters into an associative array
         id: parse-single-line-params-associative
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           parameters: sky = blue | test = foo bar
           associative-array: true
@@ -79,7 +79,7 @@ jobs:
 
       - name: Parse single-line parameters into long-format key-value pairs
         id: parse-single-line-params-long-kvps
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           parameters: sky=blue | test="foo bar"
           associative-array: false
@@ -92,7 +92,7 @@ jobs:
 
       - name: Parse single-line parameters into key-value pairs
         id: parse-single-line-params-kvps
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           parameters: sky=blue | test="foo bar"
           associative-array: false
@@ -104,7 +104,7 @@ jobs:
 
       - name: Parse multi-line parameters
         id: parse-multi-line-params
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           associative-array: true
           parameters: |
@@ -118,7 +118,7 @@ jobs:
 
       - name: Parse multi-line parameters without quotes
         id: parse-multi-line-params-no-quotes
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           associative-array: true
           parameters: |
@@ -131,7 +131,7 @@ jobs:
 
       - name: Parse multi-line parameters with spaces
         id: parse-multi-line-params-spaces
-        uses: ./parse-parameters
+        uses: $/parse-parameters
         with:
           associative-array: true
           parameters: |

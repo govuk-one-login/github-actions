@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub AWS CLI
         run: echo "./.github/stubs/aws" >> "$GITHUB_PATH"
@@ -23,7 +23,7 @@ jobs:
       - name: Upload template
         env:
           WORKDIR: ${{ github.workspace }}
-        uses: ./releases/upload-templates-to-s3
+        uses: $/releases/upload-templates-to-s3
         with:
           pull-repository: false
           template: source-template.yaml

@@ -10,6 +10,9 @@ inputs:
     description: "Report in json format. Set to '--json' to enable"
     required: false
     # default: ""
+  ignore-local:
+    description: "Ignore local actions (starting with uses: ./) (switch --ignore-local-actions). Set to 'true' to enable"
+    required: false
 
 runs:
   using: "composite"
@@ -19,6 +22,15 @@ runs:
       env:
         ACTION_LOCK_VER: ${{ inputs.action-lock-version }}
         DO_JSON: ${{ inputs.json }}
+        IGNORE_LOCAL: ${{ inputs.ignore-local }}
       run: |
         gh extension install github/gh-actions-lock --pin "${ACTION_LOCK_VER}"
-        gh actions-lock --verify "${DO_JSON}"
+        args=(--verify)
+        if [[ -n "${DO_JSON}" ]] ; then
+          args+=("${DO_JSON}")
+        fi
+        if [[ ${IGNORE_LOCAL:-}" == 'true' ]] ; then
+          args+=("--ignore-local-actions")
+        fi
+        echo "Args: ${args[@]}"
+        gh actions-lock "${args[@]}"

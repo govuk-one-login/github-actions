@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub AWS CLI
         run: echo "./.github/stubs/aws" >> "$GITHUB_PATH"
@@ -21,7 +21,7 @@ jobs:
 
       - name: Retrieve one named parameter
         id: get-one-named-param
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: one
 
@@ -37,7 +37,7 @@ jobs:
 
       - name: Retrieve multiple named parameters
         id: get-many-named-params
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: one two three
 
@@ -61,7 +61,7 @@ jobs:
 
       - name: Retrieve one named parameter with path
         id: get-one-param-with-path
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: /path/param/one
 
@@ -75,7 +75,7 @@ jobs:
 
       - name: Retrieve multiple named parameters with path
         id: get-many-params-with-path
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: |
             /path/param/one
@@ -94,7 +94,7 @@ jobs:
 
       - name: Retrieve multiple mixed parameters
         id: get-many-mixed-params
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: |
             one
@@ -121,7 +121,7 @@ jobs:
 
       - name: Retrieve parameters by path
         id: get-params-by-path
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-path: /path/param
 
@@ -138,7 +138,7 @@ jobs:
 
       - name: Retrieve parameters by path recursively
         id: get-params-by-path-recursive
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-path: /path/param
           recursive: true
@@ -159,7 +159,7 @@ jobs:
 
       - name: Trim path
         id: trim-param-path
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-path: /path/param/
           trim-path: true
@@ -186,7 +186,7 @@ jobs:
 
       - name: Merge named and path parameters
         id: merge-mixed-params
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: four five
           parameter-path: /path/param/deep/
@@ -211,7 +211,7 @@ jobs:
 
       - name: Overwrite conflicting keys
         id: merge-param-keys
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: one two three four five
           parameter-path: /path/param/
@@ -243,7 +243,7 @@ jobs:
 
       - name: Return valid empty JSON object when no parameters found
         id: return-empty-object
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: six seven eight nine
           parameter-path: /some/param/path/
@@ -261,7 +261,7 @@ jobs:
 
       - name: Return existing named params when some are missing
         id: some-named-params-missing
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: one two ten
           parameter-path: /some/param/path/
@@ -285,7 +285,7 @@ jobs:
       - name: Exit with error if named parameters are missing
         id: named-params-missing
         continue-on-error: true
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-names: one two ten
           fail-if-params-missing: true
@@ -302,7 +302,7 @@ jobs:
       - name: Exit with error if path parameters are missing
         id: path-params-missing
         continue-on-error: true
-        uses: ./aws/ssm/get-parameters
+        uses: $/aws/ssm/get-parameters
         with:
           parameter-path: /some/param/path/
           fail-if-params-missing: true
