@@ -13,6 +13,10 @@ inputs:
   ignore-local:
     description: "Ignore local actions (starting with uses: ./) (switch --ignore-local-actions). Set to 'true' to enable"
     required: false
+  # verify-local:
+  #   description: "switch --verify-local. Set to 'true' to enable"
+  #   required: false
+  #   default: "true"
 
 runs:
   using: "composite"
@@ -23,14 +27,20 @@ runs:
         ACTION_LOCK_VER: ${{ inputs.action-lock-version }}
         DO_JSON: ${{ inputs.json }}
         IGNORE_LOCAL: ${{ inputs.ignore-local }}
+        VERIFY_LOCAL: ${{ inputs.verify-local }}
       run: |
         gh extension install github/gh-actions-lock --pin "${ACTION_LOCK_VER}"
-        args=(--verify)
+        args=(--verify-local)
         if [[ -n "${DO_JSON}" ]] ; then
           args+=("${DO_JSON}")
         fi
         if [[ "${IGNORE_LOCAL:-}" == 'true' ]] ; then
           args+=("--ignore-local-actions")
         fi
+        # if [[ "${VERIFY_LOCAL:-}" == 'true' ]] ; then
+        #   args+=("--verify-local")
+        # else
+        #   args+=("--verify")
+        # fi
         echo "Args: ${args[@]}"
         gh actions-lock "${args[@]}"
