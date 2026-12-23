@@ -29,7 +29,7 @@ runs:
         if [[ -n "${DO_JSON}" ]] ; then
           args+=("${DO_JSON}")
         fi
-        if [[ ${IGNORE_LOCAL:-}" == 'true' ]] ; then
+        if [[ "${IGNORE_LOCAL:-}" == 'true' ]] ; then
           args+=("--ignore-local-actions")
         fi
         echo "Args: ${args[@]}"
