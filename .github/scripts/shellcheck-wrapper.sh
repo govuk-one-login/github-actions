@@ -70,7 +70,7 @@ esac
 
 # The real shellcheck exits non-zero when it reports findings: that is a result, not an error of this wrapper.
 status=0
-output=$("$real" --color=never "$@" ) || status=$?
+output=$("$real" --color=never "$@") || status=$?
 
 if [[ -z "${output//[[:space:]]/}" ]]; then
   case "$format" in
