@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Run pre-commit
-        uses: ./code-quality/run-pre-commit
+        uses: $/code-quality/run-pre-commit
         with:
           install-dependencies: true
           pull-repository: false
@@ -27,17 +27,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
 
       - name: Wrap IAM policies
-        uses: ./utils/wrap-iam-policies
+        uses: $/utils/wrap-iam-policies
         with:
           policy-directory: scripts/utils/wrap-iam-policies
 
       - name: Run Checkov
-        uses: ./code-quality/run-checkov
+        uses: $/code-quality/run-checkov
         with:
           python-version: '3.13'
           skip-checks: CKV_SECRET_6
@@ -47,31 +47,31 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Run Terraform validate
-        uses: ./code-quality/terraform-validate
+        uses: $/code-quality/terraform-validate
 
   tflint:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Run TFLint
-        uses: ./code-quality/tflint
+        uses: $/code-quality/tflint
 
   check-shell-scripts:
     name: Check shell scripts
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
 
       - name: Run shell checks
-        uses: ./code-quality/check-shell-scripts
+        uses: $/code-quality/check-shell-scripts
         with:
           pull-repository: false
           shell: bash

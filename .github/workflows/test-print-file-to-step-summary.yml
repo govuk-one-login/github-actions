@@ -15,7 +15,7 @@ jobs:
       REPORT_FILE_NAME: test-result.txt
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Write stub report
         env:
@@ -24,7 +24,7 @@ jobs:
 
 
       - name: Do not fail on missing report
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: missing.report
           fail-if-report-missing: false
@@ -33,7 +33,7 @@ jobs:
       - name: Fail on missing report
         id: fail-on-missing-report
         continue-on-error: true
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: missing.report
           fail-if-report-missing: true
@@ -46,7 +46,7 @@ jobs:
 
 
       - name: Report result
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
           output-file-path: ${{ runner.temp }}/report.txt
@@ -60,7 +60,7 @@ jobs:
 
 
       - name: Do not append a file to itself
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
           output-file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
@@ -73,7 +73,7 @@ jobs:
 
 
       - name: Accumulate results
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
           output-file-path: ${{ runner.temp }}/report.txt
@@ -89,7 +89,7 @@ jobs:
 
 
       - name: Include title
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
           output-file-path: ${{ runner.temp }}/report-with-title.txt
@@ -106,7 +106,7 @@ jobs:
 
 
       - name: Use code block
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
           output-file-path: ${{ runner.temp }}/report-code-block.txt
@@ -124,7 +124,7 @@ jobs:
 
 
       - name: Use syntax highlighting
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
           output-file-path: ${{ runner.temp }}/report-syntax-highlight.txt
@@ -142,7 +142,7 @@ jobs:
 
 
       - name: Use all elements
-        uses: ./report-step-result/print-file
+        uses: $/report-step-result/print-file
         with:
           file-path: ${{ runner.temp }}/${{ env.REPORT_FILE_NAME }}
           output-file-path: ${{ runner.temp }}/report-all-elements.txt

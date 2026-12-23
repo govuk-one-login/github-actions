@@ -66,7 +66,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
 
@@ -76,7 +76,7 @@ jobs:
       - name: Run check-release-notes action
         id: run_check
         continue-on-error: true
-        uses: ./releases/check-release-notes
+        uses: $/releases/check-release-notes
         env:
           MOCK_CHANGED_FILES: ${{ matrix.files_to_change }}
         with:
@@ -133,7 +133,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+        uses: actions/checkout@v7.0.1
 
       - name: Create temporary config file if needed
         if: contains(matrix.config_file, 'test-release-config')
@@ -208,7 +208,7 @@ jobs:
               Parsing valid release notes
     steps:
       - name: Checkout repository
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+        uses: actions/checkout@v7.0.1
 
       - name: Run parse-pr-for-release-notes script
         id: run_parser
@@ -268,7 +268,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v7
+        uses: actions/checkout@v7.0.1
 
       - name: Run set-release-update-type script
         id: run_update_type

@@ -1,0 +1,12 @@
+---
+paths:
+  .github/workflows/**/*.{yaml,yml}:
+    ignore:
+      - reusable workflow call "\$/.+" at "uses" is not following the format
+      - specifying action "\$/.+" in invalid format because ref is missing
+  .github/workflows/test-delete-stale-log-groups.yml:
+    ignore:
+      - "SC2309" # warns when you use a numeric comparison operator with something that appears to be a string.
+  .github/workflows/test-deploy-to-paas.yml:
+    ignore:
+      - "SC2193" # The arguments to this comparison can never be equal

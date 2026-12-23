@@ -1,8 +1,13 @@
+minimum_pre_commit_version: "3.2.0"
+
+fail_fast: false
+default_install_hook_types: [commit-msg, pre-commit]
+
 # See https://pre-commit.com/hooks.html for more hooks
 # See https://pre-commit.com for more information
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.5.0
+    rev: v6.0.0
     hooks:
       - id: check-added-large-files
         exclude: ".*package-lock.json"
@@ -11,11 +16,14 @@ repos:
       - id: end-of-file-fixer
       - id: no-commit-to-branch
       - id: trailing-whitespace
+
   - repo: https://github.com/Yelp/detect-secrets
-    rev: v1.4.0
+    rev: v1.5.0
     hooks:
       - id: detect-secrets
         args: ["--baseline", ".secrets.baseline"]
+
+  # NOTE/FIXME: v8.56.0 is old
   - repo: https://github.com/pre-commit/mirrors-eslint
     rev: v8.56.0
     hooks:
@@ -23,7 +31,79 @@ repos:
         files: \.[jt]sx?$|\.json$|\.ya?ml$
         types: [file]
         args: ["--fix"]
+        additional_dependencies:
+          - "eslint@^8.56.0"
+          - "eslint-plugin-yml@1.19.1"
+          - "eslint-plugin-json@3.1.0"
+          - "eslint-plugin-jsonc@2.16.0"
+          - "eslint-config-prettier@9.1.0"
+          - "eslint-plugin-prettier@5.5.7"
+          - "prettier@3"
+
+  # NOTE/FIXME: This repo is old, and archived
   - repo: https://github.com/pre-commit/mirrors-prettier
     rev: v3.1.0
     hooks:
       - id: prettier
+
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 0.40.0
+    hooks:
+      - id: check-github-workflows
+        name: schema-check check-github-workflows
+      - id: check-dependabot
+        name: schame-check check-dependabot
+      - id: check-jsonschema
+        name: schema-check check-markdownlint-cli2
+        files: ^\.markdownlint-cli2\.ya?ml$
+        args:
+          - --schemafile
+          - https://raw.githubusercontent.com/DavidAnson/markdownlint-cli2/main/schema/markdownlint-cli2-config-schema.json
+
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    rev: v1.7.12.25
+    hooks:
+      # actionlint as a Python wheel: no Go toolchain or Docker needed.
+      - id: actionlint
+        name: actionlint-py
+        # The wrapper turns an empty shellcheck --format=json output into valid empty JSON, which actionlint
+        # would otherwise reject ("could not parse JSON output from shellcheck").
+        additional_dependencies: [shellcheck-py==0.11.0.1]
+        # See also actionlint config in .github/actionlint.yaml
+        args:
+          - --shellcheck=.github/scripts/shellcheck-wrapper.sh
+
+  # Jactionlint is now https://arbitre.jdx.dev/
+  - repo: https://github.com/jdx/jactionlint
+    rev: v2.7.2
+    hooks:
+      # actionlint fork with extra security and policy rules; this variant bundles shellcheck, so results match CI.
+      - id: jactionlint-shellcheck
+        name: jactionlint
+        # Same wrapper as for actionlint; it finds the bundled shellcheck of this hook on the PATH.
+        args: [--shellcheck=.github/scripts/shellcheck-wrapper.sh]
+        stages: [manual]
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    # Zizmor version.
+    rev: v1.33.1
+    hooks:
+      # Run the linter.
+      - id: zizmor
+        args: [--no-progress, --fix]
+        stages: [manual]
+
+  # - repo: https://github.com/gitleaks/gitleaks
+  #   rev: v8.30.1
+  #   hooks:
+  #     - id: gitleaks
+
+  - repo: local
+    hooks:
+      - id: gh-actions-lock
+        name: Verify GitHub Actions lockfile
+        entry: gh actions-lock --verify-local --ignore-local-actions
+        language: system
+        pass_filenames: false
+        files: \.(yaml|yml)$
+        stages: [manual]

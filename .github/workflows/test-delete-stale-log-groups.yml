@@ -16,14 +16,14 @@ jobs:
       CURRENT_TIME_MS: "1759284000000"
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub AWS CLI
         run: echo "./.github/stubs/aws" >> "$GITHUB_PATH"
 
       - name: Test with defaults (no safe patterns)
         id: test-defaults
-        uses: ./sam/delete-stale-log-groups
+        uses: $/sam/delete-stale-log-groups
 
       - name: Verify defaults output
         run: |
@@ -39,7 +39,7 @@ jobs:
 
       - name: Test with SAFE_PATTERNS set
         id: test-safe-patterns
-        uses: ./sam/delete-stale-log-groups
+        uses: $/sam/delete-stale-log-groups
         with:
           safe-patterns: "/pre-merge-|^API-Gateway-Execution-Logs_"
 
@@ -53,7 +53,7 @@ jobs:
 
       - name: Test with LIMIT set
         id: test-limit
-        uses: ./sam/delete-stale-log-groups
+        uses: $/sam/delete-stale-log-groups
         with:
           safe-patterns: "/pre-merge-|^API-Gateway-Execution-Logs_"
           limit: "1"
@@ -66,7 +66,7 @@ jobs:
 
       - name: Test with CUTOFF_DAYS set (long - no stale logs)
         id: test-cutoff-long
-        uses: ./sam/delete-stale-log-groups
+        uses: $/sam/delete-stale-log-groups
         with:
           cutoff-days: "1000"
           safe-patterns: "/pre-merge-"
@@ -80,7 +80,7 @@ jobs:
 
       - name: Test with CUTOFF_DAYS set (short - stale logs)
         id: test-cutoff-short
-        uses: ./sam/delete-stale-log-groups
+        uses: $/sam/delete-stale-log-groups
         with:
           cutoff-days: "3"
           safe-patterns: "/pre-merge-"

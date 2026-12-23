@@ -13,14 +13,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub CF CLI
         run: echo "./.github/stubs/cf" >> "$GITHUB_PATH"
 
       - name: Use provided name and URL
         id: use-name-url
-        uses: ./paas/deploy-app
+        uses: $/paas/deploy-app
         with:
           url: test-app-url.com
           app-name: test-app
@@ -37,7 +37,7 @@ jobs:
 
       - name: Use provided app name
         id: use-name
-        uses: ./paas/deploy-app
+        uses: $/paas/deploy-app
         with:
           app-name: test-app-name
           cf-org-name: cf-org
@@ -53,7 +53,7 @@ jobs:
 
       - name: Use provided URL
         id: use-url
-        uses: ./paas/deploy-app
+        uses: $/paas/deploy-app
         with:
           url: test-app-name-url.com
           cf-org-name: cf-org
@@ -69,7 +69,7 @@ jobs:
 
       - name: Use app name from manifest
         id: generate-app-name
-        uses: ./paas/deploy-app
+        uses: $/paas/deploy-app
         with:
           cf-org-name: cf-org
           cf-space-name: cf-space
@@ -84,7 +84,7 @@ jobs:
 
       - name: Use provided prefix for generated app name
         id: generate-app-name-prefix
-        uses: ./paas/deploy-app
+        uses: $/paas/deploy-app
         with:
           app-name-prefix: app-name-prefix
           cf-org-name: cf-org
@@ -94,7 +94,7 @@ jobs:
 
       - name: Get app name from branch with prefix
         id: get-branch-app-name-prefix
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           downcase: true
           length-limit: 63
@@ -108,7 +108,7 @@ jobs:
 
 
       - name: Create correct variable substitution file
-        uses: ./paas/deploy-app
+        uses: $/paas/deploy-app
         with:
           cf-org-name: cf-org
           cf-space-name: cf-space

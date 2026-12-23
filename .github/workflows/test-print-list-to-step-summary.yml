@@ -15,7 +15,7 @@ jobs:
       STUB_REPORT_FILE_NAME: test-result.txt
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Write stub report
         env:
@@ -24,7 +24,7 @@ jobs:
 
 
       - name: Report single value
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           values: one
           message: Reported values
@@ -41,7 +41,7 @@ jobs:
 
 
       - name: Accumulate results
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           values: two
           message: Reported other values
@@ -59,7 +59,7 @@ jobs:
 
 
       - name: Use single value message
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           values: one-and-only
           message: Reported values
@@ -77,7 +77,7 @@ jobs:
 
 
       - name: Replace token in single value message
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           values: one-and-only
           message: Reported values
@@ -95,7 +95,7 @@ jobs:
 
 
       - name: Use code block for single value
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           values: single
           message: Reported values
@@ -112,7 +112,7 @@ jobs:
 
 
       - name: Print multiple values with extra spaces
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           values: "   one two three     four   five    "
           message: Reported values
@@ -134,7 +134,7 @@ jobs:
 
 
       - name: Use code block for multiple values
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           values: one two three
           message: Reported values
@@ -154,7 +154,7 @@ jobs:
 
 
       - name: Print multi-line values
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           output-file-path: ${{ runner.temp }}/report-multiline-values.txt
           code-block: false
@@ -177,7 +177,7 @@ jobs:
 
 
       - name: Print multi-line values with spaces and empty lines
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           output-file-path: ${{ runner.temp }}/report-multiline-values-spaces.txt
           code-block: false
@@ -209,7 +209,7 @@ jobs:
 
 
       - name: Use code block for multi-line values with spaces
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           output-file-path: ${{ runner.temp }}/report-multiline-values-block.txt
           code-block: true
@@ -234,7 +234,7 @@ jobs:
 
       - name: Complete without an error when given an empty list
         id: terminate-successfully
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           output-file-path: ${{ runner.temp }}/report-empty-list.txt
           code-block: false
@@ -250,7 +250,7 @@ jobs:
 
       - name: Complete without an error when given an empty multi-line value
         id: terminate-successfully-multiline
-        uses: ./report-step-result/print-list
+        uses: $/report-step-result/print-list
         with:
           output-file-path: ${{ runner.temp }}/report-empty-list-multiline.txt
           code-block: false

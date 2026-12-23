@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub AWS CLI
         run: echo "./.github/stubs/aws" >> "$GITHUB_PATH"
@@ -25,7 +25,7 @@ jobs:
         run: echo '@use "../../../node_modules/govuk-frontend/dist/govuk/index";' > fakesass.scss
 
       - name: Upload assets
-        uses: ./govuk/upload-assets
+        uses: $/govuk/upload-assets
         with:
           signing-key-arn: some-arn
           stack-name: some-stack
@@ -66,7 +66,7 @@ jobs:
         run: yarn install
 
       - name: Upload assets with yarn
-        uses: ./govuk/upload-assets
+        uses: $/govuk/upload-assets
         with:
           signing-key-arn: some-arn
           stack-name: some-stack

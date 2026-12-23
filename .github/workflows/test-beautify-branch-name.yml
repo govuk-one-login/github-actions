@@ -13,12 +13,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
 
       - name: Downcase branch name
         id: downcase
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: BRANCH-NAME-with-UPPer-CASe-letterS
           downcase: true
@@ -30,7 +30,7 @@ jobs:
 
       - name: Do not downcase branch name
         id: downcase-not
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: BRANCH-NAME-with-UPPer-CASe-letterS
           downcase: false
@@ -42,7 +42,7 @@ jobs:
 
       - name: Replace underscores
         id: replace-underscores
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: branch_name_with-underscores
           underscores-to-hyphens: true
@@ -54,7 +54,7 @@ jobs:
 
       - name: Do not replace underscores
         id: replace-underscores-not
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: branch_name_with-underscores
           underscores-to-hyphens: false
@@ -66,7 +66,7 @@ jobs:
 
       - name: Replace illegal characters with hyphens
         id: replace-illegal-characters-hyphens
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: branch.name-with/illegal_characters
 
@@ -77,7 +77,7 @@ jobs:
 
       - name: Replace illegal characters with underscores
         id: replace-illegal-characters-underscores
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: branch.name-with/illegal_characters
           underscores-to-hyphens: false
@@ -89,7 +89,7 @@ jobs:
 
       - name: Truncate length
         id: truncate-length
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: very-long-branch-name
           length-limit: 12
@@ -101,7 +101,7 @@ jobs:
 
       - name: Prepend prefix
         id: prepend-prefix
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: long-branch-name
           prefix: prefix
@@ -114,7 +114,7 @@ jobs:
 
       - name: Don't generate a name ending with a hyphen
         id: not-end-with-hyphen
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: branch-name
           underscores-to-hyphens: true
@@ -127,7 +127,7 @@ jobs:
 
       - name: Don't generate a name ending with a hyphen
         id: not-end-with-underscore
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: branch_name
           underscores-to-hyphens: false
@@ -141,7 +141,7 @@ jobs:
       - name: Validate length limit
         id: validate-length-limit
         continue-on-error: true
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: very-long-branch-name
           length-limit: -1
@@ -154,7 +154,7 @@ jobs:
 
 
       - name: Set environment variable
-        uses: ./beautify-branch-name
+        uses: $/beautify-branch-name
         with:
           branch-name: branch-name
           set-env-var: PRETTY_BRANCH_NAME

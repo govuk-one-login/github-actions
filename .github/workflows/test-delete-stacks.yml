@@ -16,7 +16,7 @@ jobs:
       DELETED_STACKS_FILE: deleted_stacks
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Install jp
         shell: bash
@@ -33,7 +33,7 @@ jobs:
 
 
       - name: Attempt to delete a non-existent stack
-        uses: ./sam/delete-stacks
+        uses: $/sam/delete-stacks
         with:
           stack-names: non-existent-stack-name
 
@@ -43,7 +43,7 @@ jobs:
 
 
       - name: Attempt to delete a stack in a good state
-        uses: ./sam/delete-stacks
+        uses: $/sam/delete-stacks
         with:
           stack-names: create-complete-state-stack
           only-if-failed: true
@@ -54,7 +54,7 @@ jobs:
 
 
       - name: Delete a stack in a bad state
-        uses: ./sam/delete-stacks
+        uses: $/sam/delete-stacks
         with:
           stack-names: delete-failed-state-stack
           only-if-failed: true
@@ -66,7 +66,7 @@ jobs:
 
 
       - name: Delete a stack in a good state
-        uses: ./sam/delete-stacks
+        uses: $/sam/delete-stacks
         with:
           stack-names: create-complete-state-stack
           aws-region: test-region
@@ -79,7 +79,7 @@ jobs:
 
 
       - name: Delete multiple stacks
-        uses: ./sam/delete-stacks
+        uses: $/sam/delete-stacks
         with:
           stack-names: test-one invalid-stack test-two delete-failed-state-stack
 
@@ -90,7 +90,7 @@ jobs:
 
 
       - name: Delete multiple newline-delimited stacks
-        uses: ./sam/delete-stacks
+        uses: $/sam/delete-stacks
         with:
           stack-names: |
             test-one

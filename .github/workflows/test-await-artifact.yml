@@ -20,14 +20,14 @@ jobs:
 
     steps:
       - name: Pull repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up stub GitHub CLI
         run: echo "./.github/stubs/gh" >> "$GITHUB_PATH"
 
 
       - name: Get artifact from previous attempt of the current workflow
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: previous-attempt
         with:
           artifact-name: artifact
@@ -43,7 +43,7 @@ jobs:
 
 
       - name: Get artifact from another workflow when excluding current run
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: exclude-current-run
         with:
           exclude-current-run: true
@@ -60,7 +60,7 @@ jobs:
 
 
       - name: Get artifact from another workflow
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: another-workflow
         with:
           artifact-name: artifact
@@ -77,7 +77,7 @@ jobs:
 
 
       - name: Get artifact for a branch
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: branch
         env:
           BRANCH: other-branch
@@ -95,7 +95,7 @@ jobs:
 
 
       - name: Get artifact for a SHA
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: sha
         env:
           HEAD_SHA: b500
@@ -113,7 +113,7 @@ jobs:
 
 
       - name: Get an artifact after a timestamp
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: timestamp
         env:
           TIMESTAMP: 2020-06-10T12:11:00Z
@@ -131,7 +131,7 @@ jobs:
 
 
       - name: Get another artifact
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: other-artifact
         with:
           artifact-name: other-artifact
@@ -147,7 +147,7 @@ jobs:
 
 
       - name: Get an artifact for a push event
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: push
         env:
           GH_EVENT_NAME: push
@@ -166,7 +166,7 @@ jobs:
 
 
       - name: Don't accept an invalid workflow run as the source of the artifact
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: invalid-run
         env:
           GH_EVENT_NAME: push
@@ -186,7 +186,7 @@ jobs:
 
 
       - name: Don't exit with an error status when artifact not found
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         id: no-error
         with:
           artifact-name: non-existent-artifact
@@ -202,7 +202,7 @@ jobs:
 
 
       - name: Exit with an error status when artifact not found
-        uses: ./env/await-artifact
+        uses: $/env/await-artifact
         continue-on-error: true
         id: error
         with:

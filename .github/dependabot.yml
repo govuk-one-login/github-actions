@@ -8,3 +8,18 @@ updates:
     labels: [dependabot]
     commit-message:
       prefix: DEP
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: "pre-commit"
+    directory: "/"
+    schedule:
+      interval: weekly
+    target-branch: main
+    labels: [dependabot]
+    commit-message:
+      prefix: DEP
+    cooldown:
+      default-days: 7
+    patterns:
+      - "*"
