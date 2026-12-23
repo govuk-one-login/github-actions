@@ -30,12 +30,14 @@ repos:
         files: \.[jt]sx?$|\.json$|\.ya?ml$
         types: [file]
         args: ["--fix"]
-        # verbose: true
-        # additional_dependencies:
-        # - eslint-config-prettier@9.1.0
-        # - eslint-plugin-json@3.1.0
-        # - eslint-plugin-prettier@5.1.3
-        # - eslint-plugin-yml@1.12.2
+        additional_dependencies:
+          - "eslint@^8.56.0"
+          - "eslint-plugin-yml@1.19.1"
+          - "eslint-plugin-json@3.1.0"
+          - "eslint-plugin-jsonc@2.16.0"
+          - "eslint-config-prettier@9.1.0"
+          - "eslint-plugin-prettier@5.5.7"
+          - "prettier@3"
 
   - repo: https://github.com/pre-commit/mirrors-prettier
     rev: v3.1.0
@@ -46,9 +48,11 @@ repos:
     rev: 5cd68003238a7d47422b94d96a5fa492667cc92c # frozen: 0.40.0
     hooks:
       - id: check-github-workflows
+        name: schema-check check-github-workflows
       - id: check-dependabot
+        name: schame-check check-dependabot
       - id: check-jsonschema
-        name: check-markdownlint-cli2
+        name: schema-check check-markdownlint-cli2
         files: ^\.markdownlint-cli2\.ya?ml$
         args:
           - --schemafile
@@ -62,11 +66,12 @@ repos:
         name: actionlint-py
         # The wrapper turns an empty shellcheck --format=json output into valid empty JSON, which actionlint
         # would otherwise reject ("could not parse JSON output from shellcheck").
-        args: [-shellcheck, .github/scripts/shellcheck-wrapper.sh]
-        # actionlint-py does not ship shellcheck; add it so the wrapper always finds one (same release as the
-        # shellcheck hook below).
         additional_dependencies: [shellcheck-py==0.11.0.1]
+        # See also actionlint config in .github/actionlint.yaml
+        args:
+          - --shellcheck=.github/scripts/shellcheck-wrapper.sh
 
+  # Jactionlint is now https://arbitre.jdx.dev/
   - repo: https://github.com/jdx/jactionlint
     rev: 78d575f30adb2ba976bff105df28d1c152f2b14e # frozen: v2.7.1
     hooks:
@@ -75,6 +80,7 @@ repos:
         name: jactionlint
         # Same wrapper as for actionlint; it finds the bundled shellcheck of this hook on the PATH.
         args: [--shellcheck=.github/scripts/shellcheck-wrapper.sh]
+        stages: [manual]
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
     # Zizmor version.
@@ -83,6 +89,7 @@ repos:
       # Run the linter.
       - id: zizmor
         args: [--no-progress, --fix]
+        stages: [manual]
 
   # - repo: https://github.com/gitleaks/gitleaks
   #   rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1

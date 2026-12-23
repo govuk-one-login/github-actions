@@ -27,7 +27,7 @@ runs:
         ACTION_LOCK_VER: ${{ inputs.action-lock-version }}
         DO_JSON: ${{ inputs.json }}
         IGNORE_LOCAL: ${{ inputs.ignore-local }}
-        VERIFY_LOCAL: ${{ inputs.verify-local }}
+        # VERIFY_LOCAL: ${{ inputs.verify-local }}
       run: |
         gh extension install github/gh-actions-lock --pin "${ACTION_LOCK_VER}"
         args=(--verify-local)
